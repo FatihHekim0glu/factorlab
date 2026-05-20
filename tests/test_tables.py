@@ -14,7 +14,6 @@ from factorlab.tables import (
     regression_table,
 )
 
-
 # ---------------------------------------------------------------------------
 # Shared helpers
 # ---------------------------------------------------------------------------
@@ -27,9 +26,7 @@ def _fit_full(returns: pd.Series, factors: pd.DataFrame):
 
 def _fit_mkt_only(returns: pd.Series, factors: pd.DataFrame):
     """Fit a single-factor (Mkt-RF) regression."""
-    return factorlab.run_regression(
-        returns, factors[["Mkt-RF"]], model_name="CAPM"
-    )
+    return factorlab.run_regression(returns, factors[["Mkt-RF"]], model_name="CAPM")
 
 
 def _override_alpha_pvalue(result, pvalue: float):
@@ -359,9 +356,7 @@ def test_coefficient_grid_present_combo_matches_betas(
 ) -> None:
     ff3 = _fit_full(synthetic_asset_returns, synthetic_factors_3)
     grid = coefficient_grid({"FF3": ff3})
-    assert grid.loc["Mkt-RF", "FF3"] == pytest.approx(
-        float(ff3.betas["Mkt-RF"]), abs=1e-12
-    )
+    assert grid.loc["Mkt-RF", "FF3"] == pytest.approx(float(ff3.betas["Mkt-RF"]), abs=1e-12)
 
 
 def test_coefficient_grid_values_are_floats(

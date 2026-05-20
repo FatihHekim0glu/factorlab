@@ -1,5 +1,9 @@
-"""Data loaders for Fama-French factor returns (Ken French library) and asset prices (yfinance with Stooq fallback).
-All returns are normalized to **decimal** internally; Ken French CSVs ship in percent and are converted at ingest.
+"""Data loaders for Fama-French factor returns and asset prices.
+
+Factor returns come from Ken French's data library via
+``pandas_datareader``; asset prices come from yfinance (with a Stooq
+fallback). All returns are normalised to **decimal** internally — Ken
+French CSVs ship in percent and are converted at ingest.
 """
 
 from __future__ import annotations
@@ -166,11 +170,8 @@ def load_momentum_factor(
     df = load_ff_factors(dataset, start=start, end=end, frequency=frequency, cache_dir=cache_dir)
     # Ken French names the column with leading whitespace ("Mom   "); normalize.
     df = df.rename(columns={col: col.strip() for col in df.columns})
-    if "Mom" not in df.columns:
-        # Fall back to the first column if the upstream label changes.
-        series = df.iloc[:, 0]
-    else:
-        series = df["Mom"]
+    # Fall back to the first column if the upstream label changes from "Mom".
+    series = df.iloc[:, 0] if "Mom" not in df.columns else df["Mom"]
     series = series.rename("Mom")
     return series
 

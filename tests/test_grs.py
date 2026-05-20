@@ -196,9 +196,7 @@ def test_grs_singular_factor_covariance_uses_pseudoinverse() -> None:
     factors = pd.DataFrame({"F1": f1, "F2": f1.copy()}, index=idx)
     eps = rng.normal(0.0, 0.015, size=(t, n_assets))
     asset = factors.to_numpy() @ rng.normal(1.0, 0.2, size=(2, n_assets)) + eps
-    assets = pd.DataFrame(
-        asset, index=idx, columns=[f"A{j + 1}" for j in range(n_assets)]
-    )
+    assets = pd.DataFrame(asset, index=idx, columns=[f"A{j + 1}" for j in range(n_assets)])
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         grs_test(assets, factors)

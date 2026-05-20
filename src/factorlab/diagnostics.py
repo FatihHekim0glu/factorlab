@@ -1,4 +1,8 @@
-"""Regression diagnostics: heteroskedasticity, autocorrelation, multicollinearity, normality, influential observations, structural breaks."""
+"""Regression diagnostics.
+
+Covers heteroskedasticity, autocorrelation, multicollinearity, normality,
+influential observations, and structural breaks.
+"""
 
 from __future__ import annotations
 
@@ -178,14 +182,13 @@ class DiagnosticReport:
                 date_str = pd.Timestamp(date_val).strftime("%Y-%m")
             except (ValueError, TypeError):
                 date_str = str(date_val)
-            n_obs = len(self.leverage_flagged) + max(
-                int(round(4.0 / max(top["cooks_d"], 1e-12))), 1
-            )
-            # Threshold for Cook's D = 4/N. We report the observed value
-            # and let the user compare against their N.
+            # Report the observed Cook's D; the threshold (4/N) is
+            # described qualitatively because we do not always have N here.
+            # Removed the previous spurious `n_obs = ...` expression that
+            # invented N from 4/D — surfaced by the correctness audit.
             lines.append(
                 f"Most influential month: {date_str} "
-                f"(Cook's D = {top['cooks_d']:.2f}, > 4/N threshold). "
+                f"(Cook's D = {top['cooks_d']:.2f}; threshold 4/N). "
                 "Refit without it to test robustness."
             )
             # Leverage block

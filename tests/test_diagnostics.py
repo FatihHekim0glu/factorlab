@@ -244,7 +244,7 @@ def test_diagnose_rejects_non_statsmodels_result() -> None:
             self.raw_result = FakeRaw()
             self.residuals = pd.Series([0.1, 0.2], index=pd.RangeIndex(2))
 
-    with pytest.raises(ValueError, match="model.exog"):
+    with pytest.raises(ValueError, match=r"model\.exog"):
         factorlab.diagnose(FakeResult())  # type: ignore[arg-type]
 
 

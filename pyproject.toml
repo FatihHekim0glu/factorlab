@@ -79,6 +79,13 @@ target-version = "py310"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+# Allow capital-letter identifiers for the mathematical objects that
+# econometric code conventionally names ``X`` (design matrix), ``Y`` /
+# ``y_hat``, ``Sigma`` (residual covariance), ``Omega`` (factor
+# covariance), ``K`` (number of regressors), ``T`` (sample size).
+# Forcing these to lowercase would obscure the link to the published
+# notation and harm readability for the target audience.
+ignore = ["N803", "N806"]
 
 [tool.mypy]
 strict = false

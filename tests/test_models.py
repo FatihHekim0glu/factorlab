@@ -118,9 +118,7 @@ def test_run_regression_hac_lags_explicit_override(
 ) -> None:
     """Explicit ``hac_lags`` overrides the Newey-West auto-selection."""
     res_auto = factorlab.run_regression(synthetic_asset_returns, synthetic_factors_3)
-    res_forced = factorlab.run_regression(
-        synthetic_asset_returns, synthetic_factors_3, hac_lags=12
-    )
+    res_forced = factorlab.run_regression(synthetic_asset_returns, synthetic_factors_3, hac_lags=12)
     auto_lags = res_auto.raw_result.cov_kwds["maxlags"]
     forced_lags = res_forced.raw_result.cov_kwds["maxlags"]
     assert forced_lags == 12
@@ -153,9 +151,7 @@ def test_run_regression_invalid_cov_type_raises(
 ) -> None:
     """Unsupported ``cov_type`` names raise ValueError."""
     with pytest.raises(ValueError, match="cov_type"):
-        factorlab.run_regression(
-            synthetic_asset_returns, synthetic_factors_3, cov_type="bogus"
-        )
+        factorlab.run_regression(synthetic_asset_returns, synthetic_factors_3, cov_type="bogus")
 
 
 def test_capm_missing_factor_raises(synthetic_asset_returns: pd.Series) -> None:
@@ -192,7 +188,7 @@ def test_ff5_missing_factor_raises(
     synthetic_factors_3: pd.DataFrame,
 ) -> None:
     """``ff5`` raises ValueError when ``RMW``/``CMA`` are absent."""
-    with pytest.raises(ValueError, match="RMW|CMA"):
+    with pytest.raises(ValueError, match=r"RMW|CMA"):
         factorlab.ff5(synthetic_asset_returns, synthetic_factors_3)
 
 
@@ -201,7 +197,7 @@ def test_ff6_missing_factor_raises(
     synthetic_factors_3: pd.DataFrame,
 ) -> None:
     """``ff6`` raises ValueError listing the missing factor columns."""
-    with pytest.raises(ValueError, match="RMW|CMA|Mom"):
+    with pytest.raises(ValueError, match=r"RMW|CMA|Mom"):
         factorlab.ff6(synthetic_asset_returns, synthetic_factors_3)
 
 
@@ -262,9 +258,7 @@ def test_compare_models_single_model(
     synthetic_factors_3: pd.DataFrame,
 ) -> None:
     """A single-model mapping yields a 1-column comparison table."""
-    res = factorlab.run_regression(
-        synthetic_asset_returns, synthetic_factors_3, model_name="FF3"
-    )
+    res = factorlab.run_regression(synthetic_asset_returns, synthetic_factors_3, model_name="FF3")
     table = factorlab.compare_models({"FF3": res})
     assert table.shape[1] == 1
     assert list(table.columns) == ["FF3"]

@@ -1,4 +1,8 @@
-"""Return attribution: decompose realized returns into factor-explained contributions plus residual alpha. Produces waterfall-ready DataFrames."""
+"""Return attribution.
+
+Decomposes realised returns into factor-explained contributions plus
+residual alpha and produces waterfall-ready DataFrames.
+"""
 
 from __future__ import annotations
 
@@ -50,7 +54,9 @@ def _align_attribution_inputs(
                 pd.DataFrame(columns=list(factor_names)),
                 pd.Series(dtype=float, name="rf"),
             )
-        asset_a = combined["__asset"].rename(cast(Any, asset.name) if asset.name is not None else "__asset")
+        asset_a = combined["__asset"].rename(
+            cast(Any, asset.name) if asset.name is not None else "__asset"
+        )
         factors_a = combined[list(factor_names)]
         rf_a: pd.Series | None = combined["__rf"].rename("rf")
     else:
@@ -138,7 +144,7 @@ class AttributionResult:
             ['label', 'value', 'measure', 'text', 'color']
         """
         contributions = self.contributions
-        labels: list[str] = list(contributions.index) + ["Total"]
+        labels: list[str] = [*contributions.index, "Total"]
         values: list[float] = [float(v) for v in contributions.to_numpy()]
         total_value = float(self.total_arithmetic)
         values.append(total_value)
@@ -275,12 +281,11 @@ def attribution(
 
     ppy: int = int(periods_per_year if periods_per_year is not None else result.periods_per_year)
 
-    # Geometric annualised total return (the headline figure).
+    # Geometric annualised total return (the headline figure). If gross
+    # wealth went non-positive (a -100% bar somewhere), the geometric
+    # annualisation is undefined; report NaN rather than complex/NaN noise.
     gross = float(np.asarray((1.0 + asset_a).prod()).item())
-    if gross <= 0.0:
-        total_return = float("nan")
-    else:
-        total_return = gross ** (ppy / n_obs) - 1.0
+    total_return = float("nan") if gross <= 0.0 else gross ** (ppy / n_obs) - 1.0
 
     # Arithmetic annualised total return (the waterfall closes against this).
     total_arithmetic = float(asset_a.mean() * ppy)

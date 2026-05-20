@@ -22,7 +22,6 @@ from factorlab.plots import (
 )
 from factorlab.rolling import rolling_regression
 
-
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
@@ -109,9 +108,7 @@ class TestPlotWaterfall:
         assert "Total" in labels
         assert "total" in measures
 
-    def test_alpha_stars_annotation_when_significant(
-        self, attribution_result, monkeypatch
-    ):
+    def test_alpha_stars_annotation_when_significant(self, attribution_result, monkeypatch):
         # Force a highly significant alpha to trigger the star annotation path.
         object.__setattr__(attribution_result, "alpha_pvalue", 0.001)
         fig = plot_waterfall(attribution_result)
@@ -123,9 +120,7 @@ class TestPlotWaterfall:
         fig = plot_waterfall(attribution_result)
         # No stars annotation should be added (subplot titles may still exist
         # in other plots, but waterfall has none by default).
-        star_anns = [
-            a for a in fig.layout.annotations if a.text and set(a.text) <= {"*"}
-        ]
+        star_anns = [a for a in fig.layout.annotations if a.text and set(a.text) <= {"*"}]
         assert star_anns == []
 
 

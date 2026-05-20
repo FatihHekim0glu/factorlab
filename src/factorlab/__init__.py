@@ -4,6 +4,8 @@ from __future__ import annotations
 
 __version__ = "0.1.0"
 
+import contextlib as _contextlib
+
 from factorlab.attribution import (
     AttributionResult,
     attribution,
@@ -62,7 +64,7 @@ from factorlab.tables import (
     regression_table,
 )
 
-try:
+with _contextlib.suppress(ImportError):  # plotly is an optional dashboard dep
     from factorlab.plots import (
         apply_okabe_ito_defaults,
         plot_alpha_bars,
@@ -71,8 +73,6 @@ try:
         plot_rolling_exposures,
         plot_waterfall,
     )
-except ImportError:  # pragma: no cover - plotly is an optional dashboard dep
-    pass
 
 __all__ = [
     "AttributionResult",

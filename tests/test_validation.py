@@ -12,7 +12,6 @@ from factorlab._validation import (
     validate_min_obs,
 )
 
-
 # ---------------------------------------------------------------------------
 # ensure_series
 # ---------------------------------------------------------------------------
@@ -133,7 +132,7 @@ class TestAlignInner:
         idx_x = pd.date_range("2024-03-31", periods=5, freq="ME")
         y = pd.Series([0.01, 0.02, 0.03, 0.04, 0.05], index=idx_y)
         X = pd.DataFrame({"f1": [0.1, 0.2, 0.3, 0.4, 0.5]}, index=idx_x)
-        y_out, X_out = align_inner(y, X)
+        y_out, _X_out = align_inner(y, X)
         assert len(y_out) == 3
 
     def test_no_overlap_raises_valueerror(self) -> None:
@@ -155,7 +154,7 @@ class TestAlignInner:
         idx = pd.date_range("2024-01-31", periods=4, freq="ME")
         y = pd.Series([0.01, np.nan, 0.03, 0.04], index=idx)
         X = pd.DataFrame({"f1": [0.1, 0.2, 0.3, 0.4]}, index=idx)
-        y_out, X_out = align_inner(y, X)
+        y_out, _X_out = align_inner(y, X)
         assert len(y_out) == 3
         assert not y_out.isna().any()
 

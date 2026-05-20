@@ -1,4 +1,8 @@
-"""Factor regression dashboard. Three tabs: Single asset analysis, Multi-asset comparison, Return attribution."""
+"""Factor regression dashboard.
+
+Three tabs: Single asset analysis, Multi-asset comparison,
+Return attribution.
+"""
 
 from __future__ import annotations
 

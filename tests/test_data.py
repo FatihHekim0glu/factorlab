@@ -12,7 +12,6 @@ import pytest
 import factorlab
 from factorlab import data as data_module
 
-
 # ---------------------------------------------------------------------------
 # Existing pre-mock-era tests (kept verbatim).
 # ---------------------------------------------------------------------------
@@ -150,9 +149,7 @@ def test_load_ff_factors_fetches_and_writes_cache(
     assert len(calls) == 1
 
 
-def test_load_ff_factors_uses_fresh_cache(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_load_ff_factors_uses_fresh_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """A fresh on-disk cache short-circuits the network call entirely."""
     # Hand-write a fresh cache so the loader prefers it.
     cache_root = tmp_path / "famafrench"
@@ -208,9 +205,7 @@ def test_load_ff_factors_corrupt_cache_warns_and_refetches(
 
     _install_fake_pdr(monkeypatch, fake_datareader)
     with pytest.warns(UserWarning, match="Failed to read cache"):
-        out = data_module.load_ff_factors(
-            "F-F_Research_Data_Factors", cache_dir=tmp_path
-        )
+        out = data_module.load_ff_factors("F-F_Research_Data_Factors", cache_dir=tmp_path)
     assert not out.empty
 
 
@@ -233,9 +228,7 @@ def test_load_ff_factors_cache_write_failure_warns(
 
     monkeypatch.setattr(pd.DataFrame, "to_parquet", angry_to_parquet)
     with pytest.warns(UserWarning, match="Failed to write cache"):
-        out = data_module.load_ff_factors(
-            "F-F_Research_Data_Factors", cache_dir=tmp_path
-        )
+        out = data_module.load_ff_factors("F-F_Research_Data_Factors", cache_dir=tmp_path)
     assert not out.empty
 
 
@@ -249,9 +242,7 @@ def test_load_ff_factors_unexpected_response_raises(
 
     _install_fake_pdr(monkeypatch, fake_datareader)
     with pytest.raises(RuntimeError, match="Unexpected response shape"):
-        data_module.load_ff_factors(
-            "F-F_Research_Data_Factors", cache_dir=tmp_path
-        )
+        data_module.load_ff_factors("F-F_Research_Data_Factors", cache_dir=tmp_path)
 
 
 def test_load_ff_factors_missing_extra_raises(
@@ -261,9 +252,7 @@ def test_load_ff_factors_missing_extra_raises(
     # Block the import.
     monkeypatch.setitem(sys.modules, "pandas_datareader", None)
     with pytest.raises(ImportError, match="factorlab\\[data\\]"):
-        data_module.load_ff_factors(
-            "F-F_Research_Data_Factors", cache_dir=tmp_path
-        )
+        data_module.load_ff_factors("F-F_Research_Data_Factors", cache_dir=tmp_path)
 
 
 # ---------------------------------------------------------------------------
@@ -329,9 +318,7 @@ def test_load_returns_empty_tickers(tmp_path: Path) -> None:
         data_module.load_returns([], cache_dir=tmp_path)
 
 
-def test_load_returns_single_string_ticker(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_load_returns_single_string_ticker(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Passing a bare string yields a single-column DataFrame."""
 
     def fake_download(ticker, start=None, end=None, **kwargs):
@@ -339,17 +326,13 @@ def test_load_returns_single_string_ticker(
 
     _install_fake_yfinance(monkeypatch, fake_download)
     _install_fake_curl_cffi(monkeypatch)
-    out = data_module.load_returns(
-        "AAPL", start="2024-01-01", end="2024-12-31", cache_dir=tmp_path
-    )
+    out = data_module.load_returns("AAPL", start="2024-01-01", end="2024-12-31", cache_dir=tmp_path)
     assert isinstance(out, pd.DataFrame)
     assert list(out.columns) == ["AAPL"]
     assert len(out) > 0
 
 
-def test_load_returns_list_of_tickers(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_load_returns_list_of_tickers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def fake_download(ticker, start=None, end=None, **kwargs):
         return _yf_frame("2024-01-02", 10, ticker)
 
@@ -429,9 +412,7 @@ def test_load_returns_empty_yf_falls_back_to_stooq(
     assert "AAPL" in out.columns
 
 
-def test_load_returns_stooq_source(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_load_returns_stooq_source(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Setting ``source='stooq'`` bypasses yfinance entirely."""
 
     def fake_pdr(ticker, source, start=None, end=None):
@@ -467,9 +448,7 @@ def test_load_returns_uses_cache_when_recent(
 
     _install_fake_yfinance(monkeypatch, boom)
     _install_fake_curl_cffi(monkeypatch)
-    out = data_module.load_returns(
-        "AAPL", start="2024-01-01", cache_dir=tmp_path
-    )
+    out = data_module.load_returns("AAPL", start="2024-01-01", cache_dir=tmp_path)
     assert "AAPL" in out.columns
 
 
@@ -493,9 +472,7 @@ def test_load_returns_incremental_tail_fetch(
 
     _install_fake_yfinance(monkeypatch, fake_download)
     _install_fake_curl_cffi(monkeypatch)
-    out = data_module.load_returns(
-        "AAPL", start="2020-01-01", end="2020-12-31", cache_dir=tmp_path
-    )
+    out = data_module.load_returns("AAPL", start="2020-01-01", end="2020-12-31", cache_dir=tmp_path)
     assert "AAPL" in out.columns
     # Fetch start should be after the last cached date.
     assert fetch_args[0]["start"] > "2020-01-15"
@@ -529,9 +506,7 @@ def test_load_returns_live_fetch_failure_uses_cache(
     assert "AAPL" in out.columns
 
 
-def test_load_returns_multiindex_columns(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_load_returns_multiindex_columns(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """yfinance returns multi-index columns for single ticker; loader collapses."""
     idx = pd.date_range("2024-01-02", periods=8, freq="B")
     df = pd.DataFrame(
@@ -548,9 +523,7 @@ def test_load_returns_multiindex_columns(
 
     _install_fake_yfinance(monkeypatch, fake_download)
     _install_fake_curl_cffi(monkeypatch)
-    out = data_module.load_returns(
-        "AAPL", start="2024-01-01", end="2024-12-31", cache_dir=tmp_path
-    )
+    out = data_module.load_returns("AAPL", start="2024-01-01", end="2024-12-31", cache_dir=tmp_path)
     assert "AAPL" in out.columns
     assert len(out) > 0
 

@@ -1,4 +1,9 @@
-"""Plotly visualizations: return-attribution waterfall, rolling factor exposures with confidence bands, factor-loading heatmap. Uses Okabe-Ito palette for colorblind-safe rendering."""
+"""Plotly visualizations.
+
+Includes the return-attribution waterfall, rolling factor exposures with
+confidence bands, and the factor-loading heatmap. Uses the Okabe-Ito
+palette for colorblind-safe rendering.
+"""
 
 from __future__ import annotations
 

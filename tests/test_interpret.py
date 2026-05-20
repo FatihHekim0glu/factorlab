@@ -7,7 +7,6 @@ import pytest
 import factorlab
 from factorlab.models import RegressionResult
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -95,7 +94,7 @@ def test_interpret_mentions_alpha(
 ) -> None:
     result = factorlab.run_regression(synthetic_asset_returns, synthetic_factors_3)
     out = factorlab.interpret(result, ticker="ASSET").lower()
-    assert "alpha" in out or "α" in out
+    assert "alpha" in out or "α" in out  # noqa: RUF001 — alpha symbol is stats convention
 
 
 def test_interpret_mentions_significance(
@@ -140,12 +139,8 @@ def test_magnitude_buckets(beta: float, word: str) -> None:
 
 
 def test_sign_word_positive_and_negative() -> None:
-    pos = _make_result(
-        factor_names=("Mkt-RF",), betas={"Mkt-RF": 0.8}, pvalues={"Mkt-RF": 0.01}
-    )
-    neg = _make_result(
-        factor_names=("Mkt-RF",), betas={"Mkt-RF": -0.8}, pvalues={"Mkt-RF": 0.01}
-    )
+    pos = _make_result(factor_names=("Mkt-RF",), betas={"Mkt-RF": 0.8}, pvalues={"Mkt-RF": 0.01})
+    neg = _make_result(factor_names=("Mkt-RF",), betas={"Mkt-RF": -0.8}, pvalues={"Mkt-RF": 0.01})
     assert "positive" in factorlab.interpret(pos)
     assert "negative" in factorlab.interpret(neg)
 
@@ -508,28 +503,35 @@ def test_interpret_short_no_ticker_uses_default_subject() -> None:
 def test_interpret_short_sig_codes() -> None:
     # p<0.01
     r1 = _make_result(
-        factor_names=("Mkt-RF",), betas={"Mkt-RF": 1.0}, pvalues={"Mkt-RF": 0.0},
-        alpha=0.004, alpha_pvalue=0.005,
+        factor_names=("Mkt-RF",),
+        betas={"Mkt-RF": 1.0},
+        pvalues={"Mkt-RF": 0.0},
+        alpha=0.004,
+        alpha_pvalue=0.005,
     )
     assert "(p<0.01)" in factorlab.interpret_short(r1)
     # p<0.10
     r2 = _make_result(
-        factor_names=("Mkt-RF",), betas={"Mkt-RF": 1.0}, pvalues={"Mkt-RF": 0.0},
-        alpha=0.001, alpha_pvalue=0.08,
+        factor_names=("Mkt-RF",),
+        betas={"Mkt-RF": 1.0},
+        pvalues={"Mkt-RF": 0.0},
+        alpha=0.001,
+        alpha_pvalue=0.08,
     )
     assert "(p<0.10)" in factorlab.interpret_short(r2)
     # n.s.
     r3 = _make_result(
-        factor_names=("Mkt-RF",), betas={"Mkt-RF": 1.0}, pvalues={"Mkt-RF": 0.0},
-        alpha=0.001, alpha_pvalue=0.5,
+        factor_names=("Mkt-RF",),
+        betas={"Mkt-RF": 1.0},
+        pvalues={"Mkt-RF": 0.0},
+        alpha=0.001,
+        alpha_pvalue=0.5,
     )
     assert "(n.s.)" in factorlab.interpret_short(r3)
 
 
 def test_interpret_short_style_summary_neutral_when_no_smb_hml() -> None:
-    result = _make_result(
-        factor_names=("Mkt-RF",), betas={"Mkt-RF": 1.0}, pvalues={"Mkt-RF": 0.0}
-    )
+    result = _make_result(factor_names=("Mkt-RF",), betas={"Mkt-RF": 1.0}, pvalues={"Mkt-RF": 0.0})
     out = factorlab.interpret_short(result, ticker="X")
     assert "no style tilt available" in out
 
@@ -575,9 +577,7 @@ def _build_attribution(
     synthetic_asset_returns: pd.Series,
     synthetic_factors_3: pd.DataFrame,
 ) -> object:
-    res = factorlab.run_regression(
-        synthetic_asset_returns, synthetic_factors_3, model_name="FF3"
-    )
+    res = factorlab.run_regression(synthetic_asset_returns, synthetic_factors_3, model_name="FF3")
     return factorlab.attribution(res, synthetic_asset_returns, synthetic_factors_3)
 
 
@@ -610,7 +610,6 @@ def test_interpret_attribution_picks_largest_by_absolute(
     synthetic_asset_returns: pd.Series,
     synthetic_factors_3: pd.DataFrame,
 ) -> None:
-    attr = _build_attribution(synthetic_asset_returns, synthetic_factors_3)
     # Build a synthetic contributions Series where HML clearly dominates by |value|.
     contributions = pd.Series(
         {"RF": 0.0, "Mkt-RF": 0.02, "SMB": 0.005, "HML": -0.09, "Alpha": 0.004},
