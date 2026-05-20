@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -81,7 +82,7 @@ class RegressionResult:
     sample_end: pd.Timestamp
     residuals: pd.Series
     fitted: pd.Series
-    raw_result: object = field(repr=False)
+    raw_result: Any = field(repr=False)
 
     # ---- methods ----------------------------------------------------------
 
@@ -116,7 +117,7 @@ class RegressionResult:
         header = "\n".join(header_lines) + "\n" + hac_lag_line
         return header + "\n" + str(self.raw_result.summary())
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         """Serialize key fields to a plain dictionary.
 
         The ``raw_result`` attribute is intentionally excluded so the dict can
@@ -185,8 +186,8 @@ class RegressionResult:
                     "SE": float(self.betas_se[name]),
                     "t-stat": float(self.betas_tstat[name]),
                     "p-value": float(self.betas_pvalue[name]),
-                    "lower": float(self.betas_ci.loc[name, "lower"]),
-                    "upper": float(self.betas_ci.loc[name, "upper"]),
+                    "lower": float(np.asarray(self.betas_ci.loc[name, "lower"]).item()),
+                    "upper": float(np.asarray(self.betas_ci.loc[name, "upper"]).item()),
                 }
             )
             index.append(name)
@@ -309,7 +310,7 @@ def run_regression(
 
     X_with_const = sm.add_constant(X, has_constant="add")
 
-    fit_kwargs: dict = {"cov_type": cov_type}
+    fit_kwargs: dict[str, Any] = {"cov_type": cov_type}
     if cov_type == "HAC":
         fit_kwargs["cov_kwds"] = {"maxlags": hac_lags}
 
@@ -387,7 +388,7 @@ def run_regression(
 # ---------------------------------------------------------------------------
 
 
-def capm(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
+def capm(returns: ReturnsLike, factors: FactorsLike, **kwargs: Any) -> RegressionResult:
     """Run a CAPM regression: r_i = alpha + beta * (Mkt-RF) + e.
 
     Args
@@ -420,7 +421,7 @@ def capm(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResu
     return run_regression(returns, subset, model_name="CAPM", **kwargs)
 
 
-def ff3(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
+def ff3(returns: ReturnsLike, factors: FactorsLike, **kwargs: Any) -> RegressionResult:
     """Run the Fama-French 3-factor regression (Mkt-RF, SMB, HML).
 
     Args
@@ -455,7 +456,7 @@ def ff3(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResul
     return run_regression(returns, subset, model_name="FF3", **kwargs)
 
 
-def ff5(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
+def ff5(returns: ReturnsLike, factors: FactorsLike, **kwargs: Any) -> RegressionResult:
     """Run the Fama-French 5-factor regression (Mkt-RF, SMB, HML, RMW, CMA).
 
     Args
@@ -487,7 +488,7 @@ def ff5(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResul
     return run_regression(returns, subset, model_name="FF5", **kwargs)
 
 
-def carhart4(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
+def carhart4(returns: ReturnsLike, factors: FactorsLike, **kwargs: Any) -> RegressionResult:
     """Run the Carhart 4-factor regression (FF3 + Momentum).
 
     Args
@@ -519,7 +520,7 @@ def carhart4(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> Regression
     return run_regression(returns, subset, model_name="Carhart4", **kwargs)
 
 
-def ff6(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
+def ff6(returns: ReturnsLike, factors: FactorsLike, **kwargs: Any) -> RegressionResult:
     """Run the Fama-French 6-factor regression (FF5 + Momentum).
 
     Args

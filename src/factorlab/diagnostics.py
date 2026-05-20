@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
@@ -228,7 +228,7 @@ class DiagnosticReport:
 # ------------------------------------------------------------------
 # Internal helpers
 # ------------------------------------------------------------------
-def _exog_frame(raw_result) -> pd.DataFrame:
+def _exog_frame(raw_result: Any) -> pd.DataFrame:
     """Return ``raw_result.model.exog`` as a DataFrame with named columns.
 
     Falls back to positional names if the model does not expose
@@ -251,7 +251,8 @@ def _non_const_columns(X: pd.DataFrame) -> list[str]:
     return [
         c
         for c in X.columns
-        if c.lower() not in {"const", "intercept"} and not np.allclose(X[c].values, X[c].values[0])
+        if c.lower() not in {"const", "intercept"}
+        and not np.allclose(np.asarray(X[c].values), X[c].values[0])
     ]
 
 
@@ -486,7 +487,7 @@ def chow_test(
         (3.42, 0.018)
     """
     # Lazy import so this module loads even before _validation lands.
-    from ._validation import align_inner  # type: ignore[attr-defined]
+    from ._validation import align_inner
 
     y, X = align_inner(returns, factors)
     X = sm.add_constant(X, has_constant="add")

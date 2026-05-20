@@ -7,6 +7,7 @@ from __future__ import annotations
 import warnings
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -201,7 +202,7 @@ def _fetch_yfinance(
     except ImportError as exc:
         raise ImportError(_DATA_EXTRA_HINT) from exc
 
-    session = cffi_requests.Session(impersonate="chrome")
+    session: Any = cffi_requests.Session(impersonate="chrome")
     df = yf.download(
         ticker,
         start=start,
@@ -229,7 +230,7 @@ def _fetch_yfinance(
     close = close.dropna()
     close.index = pd.to_datetime(close.index).tz_localize(None)
     close.name = ticker
-    return close
+    return cast(pd.Series, close)
 
 
 def _fetch_stooq(ticker: str, start: str, end: str | None) -> pd.Series:
@@ -245,7 +246,7 @@ def _fetch_stooq(ticker: str, start: str, end: str | None) -> pd.Series:
     close = df[col].sort_index()
     close.index = pd.to_datetime(close.index).tz_localize(None)
     close.name = ticker
-    return close
+    return cast(pd.Series, close)
 
 
 def _fetch_single_price(

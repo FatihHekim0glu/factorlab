@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 import pandas as pd
@@ -50,7 +50,7 @@ def _align_attribution_inputs(
                 pd.DataFrame(columns=list(factor_names)),
                 pd.Series(dtype=float, name="rf"),
             )
-        asset_a = combined["__asset"].rename(asset.name)
+        asset_a = combined["__asset"].rename(cast(Any, asset.name) if asset.name is not None else "__asset")
         factors_a = combined[list(factor_names)]
         rf_a: pd.Series | None = combined["__rf"].rename("rf")
     else:
@@ -276,7 +276,7 @@ def attribution(
     ppy: int = int(periods_per_year if periods_per_year is not None else result.periods_per_year)
 
     # Geometric annualised total return (the headline figure).
-    gross = float((1.0 + asset_a).prod())
+    gross = float(np.asarray((1.0 + asset_a).prod()).item())
     if gross <= 0.0:
         total_return = float("nan")
     else:

@@ -3,7 +3,7 @@ paragraphs explaining loadings, significance, and overall fit."""
 
 from __future__ import annotations
 
-from factorlab.models import RegressionResult  # type: ignore[import-untyped]
+from factorlab.models import RegressionResult
 
 __all__ = [
     "interpret",

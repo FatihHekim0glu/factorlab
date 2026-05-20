@@ -3,9 +3,10 @@ summary_col-style formatting."""
 
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
-from factorlab.models import RegressionResult  # type: ignore[import-untyped]
+from factorlab.models import RegressionResult
 
 __all__ = [
     "ascii_table",
@@ -135,8 +136,8 @@ def regression_table(result: RegressionResult, decimals: int = 4) -> pd.DataFram
         se = float(result.betas_se[factor])
         tstat = float(result.betas_tstat[factor])
         pval = float(result.betas_pvalue[factor])
-        ci_lo = float(result.betas_ci.loc[factor, "lower"])
-        ci_hi = float(result.betas_ci.loc[factor, "upper"])
+        ci_lo = float(np.asarray(result.betas_ci.loc[factor, "lower"]).item())
+        ci_hi = float(np.asarray(result.betas_ci.loc[factor, "upper"]).item())
         rows.append(
             {
                 "Coefficient": round(coef, decimals),
