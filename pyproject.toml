@@ -1,0 +1,107 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "factorlab"
+version = "0.1.0"
+description = "Factor regression and asset-pricing diagnostics for Python."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.10"
+authors = [
+    { name = "Fatih Hekimoglu", email = "48997934+FatihHekim0glu@users.noreply.github.com" },
+]
+keywords = [
+    "finance",
+    "factor-models",
+    "asset-pricing",
+    "fama-french",
+    "capm",
+    "regression",
+    "econometrics",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Typing :: Typed",
+]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scipy>=1.11",
+    "statsmodels>=0.14",
+]
+
+[project.optional-dependencies]
+data = [
+    "pandas-datareader>=0.10",
+    "yfinance>=0.2.55",
+    "curl_cffi>=0.7",
+    "pyarrow>=15.0",
+]
+models = [
+    "linearmodels>=6.0",
+]
+dashboard = [
+    "streamlit>=1.32",
+    "plotly>=5.20",
+    "kaleido==0.2.1",
+]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=4.1",
+    "hypothesis>=6.100",
+    "ruff>=0.4",
+    "mypy>=1.10",
+    "pandas-stubs",
+    "nbmake",
+]
+all = ["factorlab[data,models,dashboard,dev]"]
+
+[project.urls]
+Homepage = "https://github.com/FatihHekim0glu/factorlab"
+Issues = "https://github.com/FatihHekim0glu/factorlab/issues"
+Changelog = "https://github.com/FatihHekim0glu/factorlab/blob/main/CHANGELOG.md"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/factorlab"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = false
+warn_return_any = true
+files = ["src/factorlab"]
+
+[[tool.mypy.overrides]]
+module = [
+    "scipy.*",
+    "statsmodels.*",
+    "linearmodels.*",
+    "pandas_datareader.*",
+    "yfinance.*",
+    "plotly.*",
+    "streamlit.*",
+    "curl_cffi.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "integration: hits live data; skip by default",
+    "slow: long-running",
+]
