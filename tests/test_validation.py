@@ -53,12 +53,15 @@ class TestEnsureSeries:
         with pytest.raises(ValueError, match="empty"):
             ensure_series(pd.Series([], dtype=float), name="ret")
 
-    def test_nan_raises_valueerror(self) -> None:
-        with pytest.raises(ValueError, match="NaN or inf"):
-            ensure_series(pd.Series([1.0, np.nan, 3.0]))
+    def test_nan_is_preserved_not_rejected(self) -> None:
+        # New policy (round-3 audit fix): NaN is preserved so callers can
+        # pass prices.pct_change() directly; align_inner drops the rows.
+        s = ensure_series(pd.Series([1.0, np.nan, 3.0]))
+        assert s.isna().any()
+        assert len(s) == 3
 
     def test_inf_raises_valueerror(self) -> None:
-        with pytest.raises(ValueError, match="NaN or inf"):
+        with pytest.raises(ValueError, match=r"\+inf/-inf"):
             ensure_series(pd.Series([1.0, np.inf, 3.0]))
 
     def test_default_name_used_in_error(self) -> None:
@@ -101,14 +104,15 @@ class TestEnsureDataframe:
         with pytest.raises(ValueError, match="empty"):
             ensure_dataframe(pd.DataFrame(index=[0, 1, 2]))
 
-    def test_nan_raises_valueerror(self) -> None:
+    def test_nan_is_preserved_not_rejected(self) -> None:
+        # Mirrors ensure_series: NaN is allowed and dropped later by align_inner.
         df = pd.DataFrame({"a": [1.0, np.nan], "b": [3.0, 4.0]})
-        with pytest.raises(ValueError, match="NaN or inf"):
-            ensure_dataframe(df)
+        out = ensure_dataframe(df)
+        assert out.isna().any().any()
 
     def test_inf_raises_valueerror(self) -> None:
         df = pd.DataFrame({"a": [1.0, np.inf], "b": [3.0, 4.0]})
-        with pytest.raises(ValueError, match="NaN or inf"):
+        with pytest.raises(ValueError, match=r"\+inf/-inf"):
             ensure_dataframe(df)
 
 

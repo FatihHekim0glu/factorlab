@@ -19,6 +19,11 @@ _VALID_COV_TYPES: frozenset[str] = frozenset({"HAC", "HC0", "HC1", "HC2", "HC3",
 def ensure_series(x: Any, name: str = "returns") -> pd.Series:
     """Coerce ``x`` to a :class:`pandas.Series` and validate its contents.
 
+    NaN values are PRESERVED (not rejected) so callers can pass the output of
+    ``prices.pct_change()`` directly — ``align_inner`` drops NaN rows on the
+    intersection later. ``inf`` values are rejected because they cannot be
+    safely aligned away.
+
     Parameters
     ----------
     x:
@@ -30,7 +35,7 @@ def ensure_series(x: Any, name: str = "returns") -> pd.Series:
     Raises
     ------
     ValueError
-        If the input is empty or contains NaN/inf values.
+        If the input is empty or contains ``+inf`` / ``-inf`` values.
     TypeError
         If the input cannot be coerced to a 1-D Series.
     """
@@ -50,18 +55,22 @@ def ensure_series(x: Any, name: str = "returns") -> pd.Series:
 
     if s.empty:
         raise ValueError(f"{name} is empty")
-    if not np.isfinite(s.to_numpy(dtype=float, na_value=np.nan)).all():
-        raise ValueError(f"{name} contains NaN or inf values")
+    values = s.to_numpy(dtype=float, na_value=np.nan)
+    if np.isinf(values).any():
+        raise ValueError(f"{name} contains +inf/-inf values")
     return s
 
 
 def ensure_dataframe(x: Any, name: str = "factors") -> pd.DataFrame:
     """Coerce ``x`` to a :class:`pandas.DataFrame` and validate its contents.
 
+    NaN values are preserved (so callers can pass loosely-aligned frames);
+    ``inf`` is rejected because alignment cannot remove it safely.
+
     Raises
     ------
     ValueError
-        If the input is empty or any column contains NaN/inf values.
+        If the input is empty or any column contains ``+inf`` / ``-inf``.
     TypeError
         If the input cannot be coerced to a 2-D DataFrame.
     """
@@ -77,8 +86,9 @@ def ensure_dataframe(x: Any, name: str = "factors") -> pd.DataFrame:
 
     if df.empty or df.shape[1] == 0:
         raise ValueError(f"{name} is empty")
-    if not np.isfinite(df.to_numpy(dtype=float, na_value=np.nan)).all():
-        raise ValueError(f"{name} contains NaN or inf values")
+    values = df.to_numpy(dtype=float, na_value=np.nan)
+    if np.isinf(values).any():
+        raise ValueError(f"{name} contains +inf/-inf values")
     return df
 
 

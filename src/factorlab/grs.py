@@ -235,7 +235,12 @@ def grs_test(
 
     alpha_vec = np.asarray(alphas, dtype=float)
     E = np.column_stack(residuals_list)
-    Sigma = E.T @ E / (T - K - 1)
+    # Residual covariance under the canonical GRS convention (Gibbons-Ross-
+    # Shanken 1989; Cochrane 2005 eq. 12.4): the MLE estimator Σ = (1/T) E'E.
+    # Using the unbiased OLS denominator (T - K - 1) here would scale the
+    # F-statistic by T / (T - K - 1) and produce systematically inflated
+    # p-values (the test under-rejects).
+    Sigma = E.T @ E / T
 
     mu_f = factors.mean().values
     Omega_f = factors.cov().values

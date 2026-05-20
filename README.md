@@ -27,9 +27,12 @@ Tagged releases (`@v0.1.0`, etc.) will be available once the first version is cu
 ```python
 import factorlab as fl
 
-# Requires the [data] extra:
+# Requires the [data] extra. The Ken French dataset is monthly, so we
+# resample yfinance's daily returns to month-end before fitting.
 factors = fl.load_ff_factors("F-F_Research_Data_5_Factors_2x3")
-ret = fl.load_returns("AAPL")
+ret = fl.load_returns("AAPL")["AAPL"]
+ret = fl.resample_to_monthly(ret)
+
 res = fl.ff5(ret, factors)
 print(fl.interpret(res))
 # Apple has very strong positive exposure to the market factor

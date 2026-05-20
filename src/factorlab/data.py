@@ -113,21 +113,32 @@ def load_ff_factors(
                 stacklevel=2,
             )
 
+    # Primary fetch: direct CSV download from Ken French's site. This avoids
+    # the broken `pandas_datareader` chain on Python 3.12 (its `compat`
+    # module imports the removed `distutils`, and even with setuptools its
+    # `deprecate_kwarg` call is incompatible with current pandas). The CSV
+    # endpoint is the canonical source anyway.
     try:
-        from pandas_datareader import data as pdr_data
-    except ImportError as exc:
-        raise ImportError(_DATA_EXTRA_HINT) from exc
+        df = _download_ff_csv(dataset)
+    except Exception as csv_exc:
+        # Fall back to pandas_datareader if direct CSV failed for any reason.
+        try:
+            from pandas_datareader import data as pdr_data
+        except ImportError as exc:
+            raise ImportError(
+                f"{_DATA_EXTRA_HINT} Direct CSV fetch also failed: {csv_exc!r}"
+            ) from exc
+        raw = pdr_data.DataReader(dataset, "famafrench", start=start, end=end)
+        if not isinstance(raw, dict) or 0 not in raw:
+            raise RuntimeError(
+                f"Unexpected response shape for {dataset!r} from Ken French library."
+            ) from None
+        df = raw[0].copy()
 
-    raw = pdr_data.DataReader(dataset, "famafrench", start=start, end=end)
-    if not isinstance(raw, dict) or 0 not in raw:
-        raise RuntimeError(f"Unexpected response shape for {dataset!r} from Ken French library.")
-    df = raw[0].copy()
-    # Drop the annual table (``raw[1]`` for most datasets) by only taking df[0].
+    # Normalize index and decimal-convert, stripping Ken French's missing-data
+    # sentinels (-99.99 / -999.0 / -99.0 in percent units) BEFORE the /100 so
+    # they don't silently become legitimate-looking -99.99% / -9.99 losses.
     df = _normalize_ff_index(df)
-    # Ken French ships percentage units; convert to decimal at ingest.
-    # FIRST strip the missing-data sentinels (-99.99, -999.0 in percent units);
-    # otherwise division by 100 turns them into legitimate-looking -99.99% / -9.99 losses
-    # and silently corrupts every regression that uses the early-history rows.
     df = df.astype(float).replace([-99.99, -999.0, -99.0], np.nan) / 100.0
 
     try:
@@ -136,6 +147,77 @@ def load_ff_factors(
         warnings.warn(f"Failed to write cache at {cache_path}: {exc!r}.", stacklevel=2)
 
     return df.loc[start:end]
+
+
+def _download_ff_csv(dataset: str) -> pd.DataFrame:
+    """Download a Ken French CSV directly from the Dartmouth site and parse it.
+
+    Bypasses ``pandas_datareader`` (which is broken on Python 3.12). Handles
+    both monthly and daily file layouts: each ZIP contains one CSV with the
+    monthly/daily block at the top followed by an annual block separated by
+    one or more blank lines. We return only the first block.
+    """
+    import io
+    import re
+    import urllib.request
+    import zipfile
+
+    url = f"https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/{dataset}_CSV.zip"
+    request = urllib.request.Request(url, headers={"User-Agent": "factorlab/0.1.0"})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        archive_bytes = response.read()
+
+    with zipfile.ZipFile(io.BytesIO(archive_bytes)) as archive:
+        csv_names = [name for name in archive.namelist() if name.lower().endswith(".csv")]
+        if not csv_names:
+            raise RuntimeError(
+                f"No CSV file in Ken French archive for {dataset!r}; "
+                f"archive contained: {archive.namelist()!r}"
+            )
+        text = archive.read(csv_names[0]).decode("latin-1")
+
+    # Find the data section. The header has variable preamble lines describing
+    # the dataset; the first row whose first cell parses as a date (YYYYMM or
+    # YYYYMMDD) marks the start. The data ends at the first blank line or at
+    # the start of the annual block (which begins with text rather than a date).
+    lines = text.splitlines()
+    header_line_idx = None
+    data_start = None
+    for i, line in enumerate(lines):
+        cells = [cell.strip() for cell in line.split(",")]
+        if data_start is None and cells and re.fullmatch(r"\d{6}|\d{8}", cells[0]):
+            data_start = i
+            # The header is the most recent non-blank line above this row.
+            for j in range(i - 1, -1, -1):
+                if lines[j].strip():
+                    header_line_idx = j
+                    break
+            break
+    if data_start is None or header_line_idx is None:
+        raise RuntimeError(f"Could not locate data block in Ken French CSV for {dataset!r}.")
+
+    data_end = data_start
+    for i in range(data_start, len(lines)):
+        cells = [cell.strip() for cell in lines[i].split(",")]
+        if not cells or not cells[0] or not re.fullmatch(r"\d{6}|\d{8}", cells[0]):
+            break
+        data_end = i + 1
+
+    header = [cell.strip() for cell in lines[header_line_idx].split(",")]
+    # Ken French sometimes leaves the first header cell blank; replace with "Date".
+    if not header[0]:
+        header[0] = "Date"
+
+    data_text = "\n".join([",".join(header), *lines[data_start:data_end]])
+    df = pd.read_csv(io.StringIO(data_text))
+    df = df.rename(columns={df.columns[0]: "Date"})
+    # Convert YYYYMM or YYYYMMDD strings to DatetimeIndex at period-end.
+    dates_str = df["Date"].astype(str).str.strip()
+    if dates_str.str.len().max() <= 6:
+        df.index = pd.PeriodIndex(dates_str, freq="M").to_timestamp(how="end").normalize()
+    else:
+        df.index = pd.to_datetime(dates_str, format="%Y%m%d")
+    return df.drop(columns=["Date"])
 
 
 def load_momentum_factor(
@@ -560,5 +642,7 @@ def resample_to_monthly(
     """
     if not isinstance(returns.index, pd.DatetimeIndex):
         raise TypeError("`returns` must have a DatetimeIndex to resample to month-end.")
-    growth = (1.0 + returns).resample("ME").prod()
+    # ``min_count=1`` ensures months with no observations (data gaps) yield NaN
+    # rather than the misleading 1.0 default that pandas returns for empty .prod().
+    growth = (1.0 + returns).resample("ME").prod(min_count=1)
     return growth - 1.0
