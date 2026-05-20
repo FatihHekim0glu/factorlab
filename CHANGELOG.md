@@ -55,7 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `plot_residual_diagnostics`; Okabe-Ito colourblind-safe palette.
 - **Tests**: 346 tests covering hand-calculations, property invariants
   (via Hypothesis), library parity vs `linearmodels.asset_pricing`, and
-  mock-based data-layer coverage. Overall 97% line coverage.
+  mock-based data-layer coverage. Overall ~96% line coverage.
 - **Tooling**: hatchling build backend, `py.typed` marker, ruff +
   mypy (default + strict) configured to zero errors, CI matrix over
   Python 3.10 / 3.11 / 3.12, `uv.lock` committed for reproducible installs.

@@ -58,13 +58,25 @@ def test_compute_excess_returns_aligns() -> None:
 
 
 def _install_fake_pdr(monkeypatch: pytest.MonkeyPatch, datareader):
-    """Insert a fake ``pandas_datareader.data`` exposing ``DataReader``."""
+    """Insert a fake ``pandas_datareader.data`` exposing ``DataReader``.
+
+    Also disables the direct-CSV loader so tests force the pandas_datareader
+    fallback path. (The library tries direct CSV first as of round 3.)
+    """
     fake_pkg = types.ModuleType("pandas_datareader")
     fake_data = types.ModuleType("pandas_datareader.data")
     fake_data.DataReader = datareader
     fake_pkg.data = fake_data
     monkeypatch.setitem(sys.modules, "pandas_datareader", fake_pkg)
     monkeypatch.setitem(sys.modules, "pandas_datareader.data", fake_data)
+
+    # Make the direct-CSV primary path raise so the fallback (pandas_datareader)
+    # is exercised. Tests written before the direct-CSV loader assumed pdr
+    # was primary; preserve that contract.
+    def _csv_fails(_dataset: str):
+        raise RuntimeError("direct CSV disabled in unit tests")
+
+    monkeypatch.setattr("factorlab.data._download_ff_csv", _csv_fails)
 
 
 def _install_fake_yfinance(monkeypatch: pytest.MonkeyPatch, downloader):
@@ -248,8 +260,13 @@ def test_load_ff_factors_unexpected_response_raises(
 def test_load_ff_factors_missing_extra_raises(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """If ``pandas_datareader`` is unavailable, an ImportError with hint is raised."""
-    # Block the import.
+    """If both the direct CSV loader and ``pandas_datareader`` fail, an
+    ImportError with the ``[data]`` install hint is raised."""
+    # Block the direct-CSV primary path (network) and the fallback import.
+    def _csv_fails(_dataset: str):
+        raise RuntimeError("direct CSV disabled in unit tests")
+
+    monkeypatch.setattr("factorlab.data._download_ff_csv", _csv_fails)
     monkeypatch.setitem(sys.modules, "pandas_datareader", None)
     with pytest.raises(ImportError, match="factorlab\\[data\\]"):
         data_module.load_ff_factors("F-F_Research_Data_Factors", cache_dir=tmp_path)

@@ -69,7 +69,8 @@ will be asked for additional tests.
 - [ ] `mypy src` is clean.
 - [ ] `pytest -q` is green, including the property-based and parity tests.
 - [ ] `CHANGELOG.md` updated under `## Unreleased`.
-- [ ] Public API additions documented in the README's API table.
+- [ ] Public API additions re-exported from `src/factorlab/__init__.py`'s
+      `__all__` and noted in the README's "What's included" section.
 - [ ] No new runtime dependency without a paragraph in `docs/DESIGN.md` justifying
       it.
 
