@@ -10,19 +10,44 @@ Factor regression and asset-pricing diagnostics for Python. CAPM, Fama-French 3/
 ## Install
 
 ```bash
-pip install git+https://github.com/FatihHekim0glu/factorlab.git@v0.1.0
+# Library only (numpy + pandas + scipy + statsmodels)
+pip install git+https://github.com/FatihHekim0glu/factorlab.git@main
+
+# With Ken French and yfinance loaders
+pip install "factorlab[data] @ git+https://github.com/FatihHekim0glu/factorlab.git@main"
+
+# Full install (data + linearmodels + Streamlit dashboard + dev tooling)
+pip install "factorlab[all] @ git+https://github.com/FatihHekim0glu/factorlab.git@main"
 ```
+
+Tagged releases (`@v0.1.0`, etc.) will be available once the first version is cut; track `@main` until then.
 
 ## Quick start
 
 ```python
 import factorlab as fl
 
+# Requires the [data] extra:
 factors = fl.load_ff_factors("F-F_Research_Data_5_Factors_2x3")
 ret = fl.load_returns("AAPL")
 res = fl.ff5(ret, factors)
 print(fl.interpret(res))
+# Apple has very strong positive exposure to the market factor
+# (beta=1.18, t=21.4). Value loading is not statistically distinguishable
+# from zero (HML=-0.04, p=0.31). It loads negatively on the profitability
+# factor (RMW=-0.18, significant at the 1% level). After accounting for
+# factor exposures, the asset earned +6.1% annualized alpha (p=0.013,
+# statistically significant at the 5% level). The FF5 model explains 71%
+# of the asset's return variance.
 ```
+
+### Streamlit dashboard
+
+```bash
+uv run streamlit run app/streamlit_app.py
+```
+
+Requires the `[dashboard]` extra.
 
 ## What's included
 

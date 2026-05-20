@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
-from factorlab._typing import ReturnsLike, FactorsLike
-from factorlab._validation import ensure_series, ensure_dataframe, align_inner
+from factorlab._typing import ReturnsLike
+from factorlab._validation import align_inner, ensure_dataframe, ensure_series
 
 if TYPE_CHECKING:
     from factorlab.models import RegressionResult
@@ -23,6 +23,40 @@ _COLOR_TOTAL: str = "#56B4E9"
 
 # Annualised closure-gap threshold (basis points) above which we warn.
 _CLOSURE_GAP_WARN_BPS: float = 5.0
+
+
+def _align_attribution_inputs(
+    asset: pd.Series,
+    factors: pd.DataFrame,
+    rf: ReturnsLike | None,
+    factor_names: tuple[str, ...],
+) -> tuple[pd.Series, pd.DataFrame, pd.Series | None]:
+    """Inner-align an asset Series, factor DataFrame, and optional rf Series.
+
+    Replaces a buggy ``align_inner(asset, factors, rf_series)`` call that only
+    supports the two-argument shape. Returns ``(asset_a, factors_a, rf_a)``
+    where ``rf_a`` is ``None`` when ``rf`` was not supplied.
+    """
+    if rf is not None:
+        rf_series = ensure_series(rf, name="rf")
+        combined = pd.concat(
+            [asset.rename("__asset"), factors, rf_series.rename("__rf")],
+            axis=1,
+            join="inner",
+        ).dropna()
+        if combined.empty:
+            return (
+                pd.Series(dtype=float, name=asset.name),
+                pd.DataFrame(columns=list(factor_names)),
+                pd.Series(dtype=float, name="rf"),
+            )
+        asset_a = combined["__asset"].rename(asset.name)
+        factors_a = combined[list(factor_names)]
+        rf_a: pd.Series | None = combined["__rf"].rename("rf")
+    else:
+        asset_a, factors_a = align_inner(asset, factors)
+        rf_a = None
+    return asset_a, factors_a, rf_a
 
 
 def _significance_stars(pvalue: float | None) -> str:
@@ -172,11 +206,13 @@ class AttributionResult:
                     "Contribution": float(contribution),
                 }
             )
-        return pd.DataFrame(rows, columns=["Component", "Loading", "Factor avg (ann)", "Contribution"])
+        return pd.DataFrame(
+            rows, columns=["Component", "Loading", "Factor avg (ann)", "Contribution"]
+        )
 
 
 def attribution(
-    result: "RegressionResult",
+    result: RegressionResult,
     asset_returns: pd.Series,
     factor_returns: pd.DataFrame,
     rf: pd.Series | None = None,
@@ -232,16 +268,10 @@ def attribution(
         )
     factors = factors.loc[:, list(factor_names)]
 
-    if rf is not None:
-        rf_series = ensure_series(rf, name="rf")
-        asset_a, factors_a, rf_a = align_inner(asset, factors, rf_series)
-    else:
-        asset_a, factors_a = align_inner(asset, factors)
-        rf_a = None
-
-    n_obs = int(len(asset_a))
+    asset_a, factors_a, rf_a = _align_attribution_inputs(asset, factors, rf, factor_names)
+    n_obs = len(asset_a)
     if n_obs == 0:
-        raise ValueError("Inner-aligned sample is empty; cannot compute attribution.")
+        raise ValueError("attribution: inner-aligned sample is empty after dropping NaN rows.")
 
     ppy: int = int(periods_per_year if periods_per_year is not None else result.periods_per_year)
 
@@ -324,7 +354,7 @@ def attribution(
 
 
 def waterfall_frame(
-    result: "RegressionResult",
+    result: RegressionResult,
     asset_returns: pd.Series,
     factor_returns: pd.DataFrame,
     rf: pd.Series | None = None,
@@ -355,7 +385,7 @@ def waterfall_frame(
 
 
 def attribution_by_period(
-    result: "RegressionResult",
+    result: RegressionResult,
     asset_returns: pd.Series,
     factor_returns: pd.DataFrame,
     rf: pd.Series | None = None,
@@ -405,12 +435,8 @@ def attribution_by_period(
         )
     factors = factors.loc[:, list(factor_names)]
 
-    if rf is not None:
-        rf_series = ensure_series(rf, name="rf")
-        asset_a, factors_a, rf_a = align_inner(asset, factors, rf_series)
-    else:
-        asset_a, factors_a = align_inner(asset, factors)
-        rf_a = pd.Series(0.0, index=asset_a.index, name="rf")
+    asset_a, factors_a, rf_a_opt = _align_attribution_inputs(asset, factors, rf, factor_names)
+    rf_a = rf_a_opt if rf_a_opt is not None else pd.Series(0.0, index=asset_a.index, name="rf")
 
     if len(asset_a) == 0:
         raise ValueError("Inner-aligned sample is empty; cannot compute attribution.")

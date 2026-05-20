@@ -13,9 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-_VALID_COV_TYPES: frozenset[str] = frozenset(
-    {"HAC", "HC0", "HC1", "HC2", "HC3", "NONROBUST"}
-)
+_VALID_COV_TYPES: frozenset[str] = frozenset({"HAC", "HC0", "HC1", "HC2", "HC3", "NONROBUST"})
 
 
 def ensure_series(x: Any, name: str = "returns") -> pd.Series:
@@ -41,16 +39,13 @@ def ensure_series(x: Any, name: str = "returns") -> pd.Series:
     elif isinstance(x, pd.DataFrame):
         if x.shape[1] != 1:
             raise TypeError(
-                f"{name} must be 1-dimensional; got DataFrame with "
-                f"{x.shape[1]} columns"
+                f"{name} must be 1-dimensional; got DataFrame with {x.shape[1]} columns"
             )
         s = x.iloc[:, 0]
     else:
         arr = np.asarray(x)
         if arr.ndim != 1:
-            raise TypeError(
-                f"{name} must be 1-dimensional; got array with shape {arr.shape}"
-            )
+            raise TypeError(f"{name} must be 1-dimensional; got array with shape {arr.shape}")
         s = pd.Series(arr)
 
     if s.empty:
@@ -77,9 +72,7 @@ def ensure_dataframe(x: Any, name: str = "factors") -> pd.DataFrame:
     else:
         arr = np.asarray(x)
         if arr.ndim != 2:
-            raise TypeError(
-                f"{name} must be 2-dimensional; got array with shape {arr.shape}"
-            )
+            raise TypeError(f"{name} must be 2-dimensional; got array with shape {arr.shape}")
         df = pd.DataFrame(arr)
 
     if df.empty or df.shape[1] == 0:
@@ -110,8 +103,7 @@ def align_inner(y: pd.Series, X: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame]
     X_clean = X_aligned.loc[mask]
     if y_clean.empty:
         raise ValueError(
-            "no observations remain after aligning returns and factors and "
-            "dropping NaN rows"
+            "no observations remain after aligning returns and factors and dropping NaN rows"
         )
     return y_clean, X_clean
 
@@ -119,9 +111,7 @@ def align_inner(y: pd.Series, X: pd.DataFrame) -> tuple[pd.Series, pd.DataFrame]
 def validate_min_obs(s: pd.Series, min_obs: int, metric: str = "regression") -> None:
     """Raise ``ValueError`` if ``s`` has fewer than ``min_obs`` rows."""
     if len(s) < min_obs:
-        raise ValueError(
-            f"{metric} requires at least {min_obs} observations; got {len(s)}"
-        )
+        raise ValueError(f"{metric} requires at least {min_obs} observations; got {len(s)}")
 
 
 def validate_cov_type(cov_type: str) -> str:
@@ -132,14 +122,11 @@ def validate_cov_type(cov_type: str) -> str:
     uppercased.
     """
     if not isinstance(cov_type, str):
-        raise ValueError(
-            f"cov_type must be a string; got {type(cov_type).__name__}"
-        )
+        raise ValueError(f"cov_type must be a string; got {type(cov_type).__name__}")
     upper = cov_type.upper()
     if upper not in _VALID_COV_TYPES:
         raise ValueError(
-            f"cov_type must be one of "
-            f"{{HAC, HC0, HC1, HC2, HC3, nonrobust}}; got {cov_type!r}"
+            f"cov_type must be one of {{HAC, HC0, HC1, HC2, HC3, nonrobust}}; got {cov_type!r}"
         )
     if upper == "NONROBUST":
         return "nonrobust"

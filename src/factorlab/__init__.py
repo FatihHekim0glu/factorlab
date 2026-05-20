@@ -75,12 +75,12 @@ except ImportError:  # pragma: no cover - plotly is an optional dashboard dep
     pass
 
 __all__ = [
-    "__version__",
     "AttributionResult",
     "DiagnosticReport",
     "GRSResult",
     "RegressionResult",
     "RollingResult",
+    "__version__",
     "alpha_vector",
     "apply_okabe_ito_defaults",
     "ascii_table",

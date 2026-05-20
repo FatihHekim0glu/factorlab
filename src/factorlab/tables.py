@@ -3,19 +3,16 @@ summary_col-style formatting."""
 
 from __future__ import annotations
 
-from typing import Sequence
-
 import pandas as pd
 
 from factorlab.models import RegressionResult  # type: ignore[import-untyped]
 
-
 __all__ = [
-    "regression_table",
-    "compare_table",
-    "coefficient_grid",
     "ascii_table",
+    "coefficient_grid",
+    "compare_table",
     "latex_table",
+    "regression_table",
 ]
 
 
@@ -61,9 +58,7 @@ def _factor_union(results: dict[str, RegressionResult]) -> list[str]:
 # ---------------------------------------------------------------------------
 
 
-def regression_table(
-    result: RegressionResult, decimals: int = 4
-) -> pd.DataFrame:
+def regression_table(result: RegressionResult, decimals: int = 4) -> pd.DataFrame:
     """Build a one-model coefficient table with significance stars.
 
     The table includes one row per parameter: the per-period intercept, the
@@ -163,9 +158,7 @@ def regression_table(
 # ---------------------------------------------------------------------------
 
 
-def compare_table(
-    results: dict[str, RegressionResult], decimals: int = 4
-) -> pd.DataFrame:
+def compare_table(results: dict[str, RegressionResult], decimals: int = 4) -> pd.DataFrame:
     """Build a side-by-side comparison table in academic-paper style.
 
     Each coefficient row shows the point estimate with a leading sign and
@@ -250,10 +243,7 @@ def compare_table(
     )
     _add(
         "Adj R²",
-        {
-            name: f"{res.r_squared_adj:.{decimals}f}"
-            for name, res in results.items()
-        },
+        {name: f"{res.r_squared_adj:.{decimals}f}" for name, res in results.items()},
     )
     _add(
         "F",
@@ -393,9 +383,7 @@ def ascii_table(result: RegressionResult, width: int = 80) -> str:
 
     body_lines: list[str] = [col_header, sep_single]
 
-    def _fmt_row(
-        name: str, coef: float, se: float, tstat: float, pval: float
-    ) -> str:
+    def _fmt_row(name: str, coef: float, se: float, tstat: float, pval: float) -> str:
         return (
             f"{name:<{name_w}}"
             f"{coef:>{num_w}.4f}"
@@ -436,17 +424,12 @@ def ascii_table(result: RegressionResult, width: int = 80) -> str:
 
     body_lines.append(sep_single)
     body_lines.append(
-        f"R-squared       : {result.r_squared:.4f}     "
-        f"Adj R-squared : {result.r_squared_adj:.4f}"
+        f"R-squared       : {result.r_squared:.4f}     Adj R-squared : {result.r_squared_adj:.4f}"
     )
     body_lines.append(
-        f"F-statistic     : {result.f_statistic:.4f}     "
-        f"F p-value     : {result.f_pvalue:.4f}"
+        f"F-statistic     : {result.f_statistic:.4f}     F p-value     : {result.f_pvalue:.4f}"
     )
-    body_lines.append(
-        f"AIC             : {result.aic:.4f}     "
-        f"BIC           : {result.bic:.4f}"
-    )
+    body_lines.append(f"AIC             : {result.aic:.4f}     BIC           : {result.bic:.4f}")
 
     footer = [
         sep_single,
@@ -515,10 +498,7 @@ def latex_table(
 
     def _row(name: str, coef: float, se: float, tstat: float, pval: float) -> str:
         stars = _stars(pval)
-        return (
-            f"  {name} & {coef:.4f}{stars} & {se:.4f} & "
-            f"{tstat:.4f} & {pval:.4f} \\\\"
-        )
+        return f"  {name} & {coef:.4f}{stars} & {se:.4f} & {tstat:.4f} & {pval:.4f} \\\\"
 
     lines.append(
         _row(
@@ -529,9 +509,7 @@ def latex_table(
             result.alpha_pvalue,
         )
     )
-    lines.append(
-        f"  Alpha (annualized) & {result.alpha_annualized:.4f} & & & \\\\"
-    )
+    lines.append(f"  Alpha (annualized) & {result.alpha_annualized:.4f} & & & \\\\")
 
     for factor in result.factor_names:
         # Escape LaTeX special characters in the factor name.

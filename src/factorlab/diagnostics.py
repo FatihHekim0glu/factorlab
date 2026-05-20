@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
-from scipy import stats as scipy_stats
 import statsmodels.api as sm
+from scipy import stats as scipy_stats
 from statsmodels.stats.diagnostic import het_breuschpagan, het_white
 from statsmodels.stats.outliers_influence import (
     OLSInfluence,
@@ -21,12 +21,12 @@ if TYPE_CHECKING:
 
 
 # Thresholds ---------------------------------------------------------------
-_DW_LOW = 1.5          # below: positive autocorrelation
-_DW_HIGH = 2.5         # above: negative autocorrelation
-_PVAL_ALPHA = 0.05     # generic significance level
+_DW_LOW = 1.5  # below: positive autocorrelation
+_DW_HIGH = 2.5  # above: negative autocorrelation
+_PVAL_ALPHA = 0.05  # generic significance level
 _VIF_WARN = 5.0
 _VIF_HIGH = 10.0
-_COND_WARN = 30.0      # condition number > 30 suggests collinearity
+_COND_WARN = 30.0  # condition number > 30 suggests collinearity
 
 
 # Dataclass ----------------------------------------------------------------
@@ -113,9 +113,7 @@ class DiagnosticReport:
                 "HAC standard errors are recommended (use cov_type='HAC')."
             )
         else:
-            lines.append(
-                f"DW = {dw:.2f} - no meaningful residual autocorrelation."
-            )
+            lines.append(f"DW = {dw:.2f} - no meaningful residual autocorrelation.")
 
         # Heteroskedasticity ---------------------------------------------
         if self.bp_pvalue < _PVAL_ALPHA:
@@ -125,8 +123,7 @@ class DiagnosticReport:
             )
         else:
             lines.append(
-                f"Breusch-Pagan p = {self.bp_pvalue:.3f} - residual variance "
-                "appears homoskedastic."
+                f"Breusch-Pagan p = {self.bp_pvalue:.3f} - residual variance appears homoskedastic."
             )
         if self.white_pvalue < _PVAL_ALPHA:
             lines.append(
@@ -144,8 +141,7 @@ class DiagnosticReport:
             )
         else:
             lines.append(
-                f"Jarque-Bera p = {self.jb_pvalue:.3f} - residuals are "
-                "approximately normal."
+                f"Jarque-Bera p = {self.jb_pvalue:.3f} - residuals are approximately normal."
             )
 
         # Multicollinearity ----------------------------------------------
@@ -153,27 +149,21 @@ class DiagnosticReport:
             high = self.vif[self.vif > _VIF_HIGH]
             warn = self.vif[(self.vif > _VIF_WARN) & (self.vif <= _VIF_HIGH)]
             if len(high) > 0:
-                pairs = ", ".join(
-                    f"{name} = {v:.1f}" for name, v in high.items()
-                )
+                pairs = ", ".join(f"{name} = {v:.1f}" for name, v in high.items())
                 lines.append(
                     f"VIF for {pairs} - severe multicollinearity (>10). "
                     "Per-factor loadings are imprecisely estimated; "
                     "predictions are unaffected."
                 )
             elif len(warn) > 0:
-                pairs = ", ".join(
-                    f"{name} = {v:.1f}" for name, v in warn.items()
-                )
+                pairs = ", ".join(f"{name} = {v:.1f}" for name, v in warn.items())
                 lines.append(
                     f"VIF for {pairs} - multicollinear (VIF > 5). "
                     "Per-factor loadings are imprecisely estimated; "
                     "predictions are unaffected."
                 )
             else:
-                lines.append(
-                    f"All VIFs <= {_VIF_WARN:.0f} - no multicollinearity concern."
-                )
+                lines.append(f"All VIFs <= {_VIF_WARN:.0f} - no multicollinearity concern.")
         if self.condition_number > _COND_WARN:
             lines.append(
                 f"Condition number = {self.condition_number:.1f} (> {_COND_WARN:.0f}) "
@@ -259,9 +249,9 @@ def _exog_frame(raw_result) -> pd.DataFrame:
 def _non_const_columns(X: pd.DataFrame) -> list[str]:
     """Return X column names that are not the constant column."""
     return [
-        c for c in X.columns
-        if c.lower() not in {"const", "intercept"}
-        and not np.allclose(X[c].values, X[c].values[0])
+        c
+        for c in X.columns
+        if c.lower() not in {"const", "intercept"} and not np.allclose(X[c].values, X[c].values[0])
     ]
 
 
@@ -269,7 +259,7 @@ def _non_const_columns(X: pd.DataFrame) -> list[str]:
 # Public API
 # ------------------------------------------------------------------
 def diagnose(
-    result: "RegressionResult",
+    result: RegressionResult,
     n_influential: int = 5,
 ) -> DiagnosticReport:
     """Compute the full diagnostic report for a fitted regression.
@@ -296,8 +286,7 @@ def diagnose(
     raw = result.raw_result
     if not hasattr(raw, "model") or not hasattr(raw.model, "exog"):
         raise ValueError(
-            "result.raw_result must be a fitted statsmodels result with "
-            "a model.exog attribute."
+            "result.raw_result must be a fitted statsmodels result with a model.exog attribute."
         )
 
     resid = np.asarray(result.residuals)
@@ -420,7 +409,7 @@ def vif(factors: pd.DataFrame) -> pd.Series:
 
 
 def cooks_distance(
-    result: "RegressionResult",
+    result: RegressionResult,
     top: int = 10,
 ) -> pd.DataFrame:
     """Top-N observations ranked by Cook's distance.
@@ -573,9 +562,7 @@ def rolling_stability_flag(
         raise ValueError("rolling_params is empty.")
     common = [c for c in rolling_params.columns if c in full_sample_betas.index]
     if not common:
-        raise ValueError(
-            "rolling_params and full_sample_betas share no factor names."
-        )
+        raise ValueError("rolling_params and full_sample_betas share no factor names.")
 
     n_windows = len(rolling_params)
     breach_frac = 0.10  # 10% of windows

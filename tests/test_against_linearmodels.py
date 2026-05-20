@@ -38,9 +38,7 @@ def test_coefficients_match_linearmodels_tradedfactormodel() -> None:
     )
     eps = rng.normal(0.0, 0.013, size=(n, 3))
     asset_panel = true_alpha + factors.to_numpy() @ true_betas.T + eps
-    portfolios = pd.DataFrame(
-        asset_panel, index=idx, columns=["A1", "A2", "A3"]
-    )
+    portfolios = pd.DataFrame(asset_panel, index=idx, columns=["A1", "A2", "A3"])
 
     from linearmodels.asset_pricing import TradedFactorModel
 
@@ -52,9 +50,7 @@ def test_coefficients_match_linearmodels_tradedfactormodel() -> None:
 
     for i, asset in enumerate(portfolios.columns):
         result = factorlab.run_regression(portfolios[asset], factors, cov_type="nonrobust")
-        np.testing.assert_allclose(
-            float(result.alpha), float(lm_alphas[i]), rtol=1e-8, atol=1e-10
-        )
+        np.testing.assert_allclose(float(result.alpha), float(lm_alphas[i]), rtol=1e-8, atol=1e-10)
         betas = np.asarray(
             result.betas.to_numpy() if hasattr(result.betas, "to_numpy") else result.betas
         ).ravel()

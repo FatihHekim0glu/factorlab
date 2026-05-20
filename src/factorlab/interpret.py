@@ -5,11 +5,10 @@ from __future__ import annotations
 
 from factorlab.models import RegressionResult  # type: ignore[import-untyped]
 
-
 __all__ = [
     "interpret",
-    "interpret_short",
     "interpret_attribution",
+    "interpret_short",
 ]
 
 
@@ -164,25 +163,37 @@ def interpret(
             f"(beta={mkt_beta:.2f}, t={mkt_t:.1f})."
         )
 
-    # Size tilt (SMB).
+    # Size tilt (SMB) — only assert a direction when the loading is
+    # statistically distinguishable from zero (p < 0.10). Otherwise we
+    # would claim a tilt the data cannot support.
     if "SMB" in factor_names:
         smb_beta = float(result.betas["SMB"])
         smb_pval = float(result.betas_pvalue["SMB"])
-        tilt = "small-cap" if smb_beta >= 0 else "large-cap"
-        sentences.append(
-            f"It tilts toward {tilt} stocks "
-            f"(SMB={smb_beta:+.2f}, {_sig_word(smb_pval)})."
-        )
+        if smb_pval < 0.10 and abs(smb_beta) >= 0.05:
+            tilt = "small-cap" if smb_beta >= 0 else "large-cap"
+            sentences.append(
+                f"It tilts toward {tilt} stocks (SMB={smb_beta:+.2f}, {_sig_word(smb_pval)})."
+            )
+        else:
+            sentences.append(
+                f"Size loading is not statistically distinguishable from zero "
+                f"(SMB={smb_beta:+.2f}, p={smb_pval:.2f})."
+            )
 
-    # Value tilt (HML).
+    # Value tilt (HML) — same significance gate.
     if "HML" in factor_names:
         hml_beta = float(result.betas["HML"])
         hml_pval = float(result.betas_pvalue["HML"])
-        tilt = "value" if hml_beta >= 0 else "growth"
-        sentences.append(
-            f"It tilts toward {tilt} stocks "
-            f"(HML={hml_beta:+.2f}, {_sig_word(hml_pval)})."
-        )
+        if hml_pval < 0.10 and abs(hml_beta) >= 0.05:
+            tilt = "value" if hml_beta >= 0 else "growth"
+            sentences.append(
+                f"It tilts toward {tilt} stocks (HML={hml_beta:+.2f}, {_sig_word(hml_pval)})."
+            )
+        else:
+            sentences.append(
+                f"Value loading is not statistically distinguishable from zero "
+                f"(HML={hml_beta:+.2f}, p={hml_pval:.2f})."
+            )
 
     # Profitability (RMW).
     if "RMW" in factor_names:
@@ -190,17 +201,19 @@ def interpret(
         rmw_pval = float(result.betas_pvalue["RMW"])
         direction = "positively" if rmw_beta >= 0 else "negatively"
         sentences.append(
-            f"It loads {direction} on profitability "
+            f"It loads {direction} on the profitability factor "
             f"(RMW={rmw_beta:+.2f}, {_sig_word(rmw_pval)})."
         )
 
-    # Investment (CMA).
+    # Investment (CMA = conservative minus aggressive). State the factor
+    # interpretation rather than the awkward "conservative-investment firms"
+    # phrasing flagged by the UX audit.
     if "CMA" in factor_names:
         cma_beta = float(result.betas["CMA"])
         cma_pval = float(result.betas_pvalue["CMA"])
         direction = "positively" if cma_beta >= 0 else "negatively"
         sentences.append(
-            f"It loads {direction} on conservative-investment firms "
+            f"It loads {direction} on the investment factor "
             f"(CMA={cma_beta:+.2f}, {_sig_word(cma_pval)})."
         )
 
@@ -234,9 +247,7 @@ def interpret(
     return " ".join(sentences)
 
 
-def interpret_short(
-    result: RegressionResult, ticker: str | None = None
-) -> str:
+def interpret_short(result: RegressionResult, ticker: str | None = None) -> str:
     """Compose a one-sentence summary of a factor regression.
 
     Args
@@ -267,18 +278,10 @@ def interpret_short(
             break
     mkt_beta = float(result.betas[mkt_key]) if mkt_key is not None else float("nan")
 
-    smb_beta = (
-        float(result.betas["SMB"]) if "SMB" in factor_names else None
-    )
-    smb_pval = (
-        float(result.betas_pvalue["SMB"]) if "SMB" in factor_names else None
-    )
-    hml_beta = (
-        float(result.betas["HML"]) if "HML" in factor_names else None
-    )
-    hml_pval = (
-        float(result.betas_pvalue["HML"]) if "HML" in factor_names else None
-    )
+    smb_beta = float(result.betas["SMB"]) if "SMB" in factor_names else None
+    smb_pval = float(result.betas_pvalue["SMB"]) if "SMB" in factor_names else None
+    hml_beta = float(result.betas["HML"]) if "HML" in factor_names else None
+    hml_pval = float(result.betas_pvalue["HML"]) if "HML" in factor_names else None
 
     style = _style_summary(smb_beta, hml_beta, smb_pval, hml_pval)
 
@@ -289,9 +292,7 @@ def interpret_short(
     )
 
 
-def interpret_attribution(
-    attribution_result: object, ticker: str | None = None
-) -> str:
+def interpret_attribution(attribution_result: object, ticker: str | None = None) -> str:
     """Plain-English summary of an attribution decomposition.
 
     Duck-types the input rather than importing ``AttributionResult`` so the
@@ -324,13 +325,21 @@ def interpret_attribution(
     subject = ticker if ticker else "This asset"
 
     total_return = getattr(attribution_result, "total_return", None)
-    contributions = getattr(attribution_result, "factor_contributions", None)
+    # Prefer the canonical ``contributions`` attribute that AttributionResult
+    # exposes; fall back to the legacy ``factor_contributions`` name only if
+    # something custom is passed in.
+    contributions = getattr(attribution_result, "contributions", None)
+    if contributions is None:
+        contributions = getattr(attribution_result, "factor_contributions", None)
     residual = getattr(attribution_result, "residual_alpha", None)
     if residual is None:
         residual = getattr(attribution_result, "alpha", None)
     alpha_pvalue = getattr(attribution_result, "alpha_pvalue", None)
 
     # Compute factor-explained portion and find the largest contributor.
+    # The ``contributions`` Series carries one row per factor plus 'RF' and
+    # 'Alpha'; we exclude those bookkeeping entries when picking the largest
+    # *factor* contributor.
     explained: float | None = None
     largest_name: str | None = None
     largest_value: float | None = None
@@ -342,22 +351,19 @@ def interpret_attribution(
                 if hasattr(contributions, "items")
                 else dict(contributions).items()
             )
-            items_list = [(str(k), float(v)) for k, v in items]
+            items_list = [(str(k), float(v)) for k, v in items if str(k) not in {"Alpha", "RF"}]
         except Exception:
             items_list = []
 
         if items_list:
             explained = sum(v for _, v in items_list)
-            largest_name, largest_value = max(
-                items_list, key=lambda kv: abs(kv[1])
-            )
+            largest_name, largest_value = max(items_list, key=lambda kv: abs(kv[1]))
 
     sentences: list[str] = []
 
     if total_return is not None:
         sentences.append(
-            f"{subject} delivered a total return of {float(total_return):+.1%} "
-            f"over the period."
+            f"{subject} delivered a total return of {float(total_return):+.1%} over the period."
         )
     else:
         sentences.append(f"{subject} attribution summary:")
@@ -375,14 +381,11 @@ def interpret_attribution(
         residual_phrase = ""
         if alpha_pvalue is not None:
             residual_phrase = f" ({_sig_phrase_alpha(float(alpha_pvalue))})"
-        sentences.append(
-            f"Residual alpha is {float(residual):+.1%}{residual_phrase}."
-        )
+        sentences.append(f"Residual alpha is {float(residual):+.1%}{residual_phrase}.")
 
     if largest_name is not None and largest_value is not None:
         sentences.append(
-            f"The largest factor contributor was {largest_name}, "
-            f"contributing {largest_value:+.1%}."
+            f"The largest factor contributor was {largest_name}, contributing {largest_value:+.1%}."
         )
 
     return " ".join(sentences)

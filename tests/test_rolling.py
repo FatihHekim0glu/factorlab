@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import pytest
 import statsmodels.api as sm
 
 import factorlab
@@ -14,9 +13,7 @@ def test_rolling_regression_shape(
 ) -> None:
     """Rolling result shapes match: (T, k+1) for params/bse and (T,) for R^2."""
     n = len(synthetic_asset_returns)
-    rr = factorlab.rolling_regression(
-        synthetic_asset_returns, synthetic_factors_3, window=36
-    )
+    rr = factorlab.rolling_regression(synthetic_asset_returns, synthetic_factors_3, window=36)
     assert rr.params.shape == (n, 4)
     assert rr.bse.shape == (n, 4)
     assert rr.r_squared.shape == (n,)
@@ -27,9 +24,7 @@ def test_rolling_first_window_minus_one_are_nan(
     synthetic_factors_3: pd.DataFrame,
 ) -> None:
     """The first ``window - 1`` rows of ``params`` are NaN by construction."""
-    rr = factorlab.rolling_regression(
-        synthetic_asset_returns, synthetic_factors_3, window=36
-    )
+    rr = factorlab.rolling_regression(synthetic_asset_returns, synthetic_factors_3, window=36)
     head = rr.params.iloc[:35]
     assert head.isna().all().all()
 
@@ -39,9 +34,7 @@ def test_rolling_matches_manual_ols_at_last_bar(
     synthetic_factors_3: pd.DataFrame,
 ) -> None:
     """At the last bar the rolling fit equals a fresh OLS on the trailing window."""
-    rr = factorlab.rolling_regression(
-        synthetic_asset_returns, synthetic_factors_3, window=36
-    )
+    rr = factorlab.rolling_regression(synthetic_asset_returns, synthetic_factors_3, window=36)
     y = synthetic_asset_returns.iloc[-36:]
     x = sm.add_constant(synthetic_factors_3.iloc[-36:])
     manual = sm.OLS(y, x).fit()

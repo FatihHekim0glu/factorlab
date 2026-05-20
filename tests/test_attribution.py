@@ -35,9 +35,7 @@ def test_attribution_signs_match_factor_directions() -> None:
     returns = pd.Series(y, index=idx, name="asset")
 
     result = factorlab.run_regression(returns, factors)
-    attr = factorlab.attribution(
-        result, asset_returns=returns, factor_returns=factors
-    )
+    attr = factorlab.attribution(result, asset_returns=returns, factor_returns=factors)
     contribs = attr.contributions
     if isinstance(contribs, pd.DataFrame):
         mkt_contrib = float(contribs["Mkt-RF"].sum())

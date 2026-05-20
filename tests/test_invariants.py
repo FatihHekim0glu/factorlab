@@ -9,7 +9,6 @@ from hypothesis.extra.numpy import arrays
 
 import factorlab
 
-
 _RETURN_DTYPE = np.float64
 
 

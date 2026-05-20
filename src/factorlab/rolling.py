@@ -7,8 +7,8 @@ signals to avoid lookahead.
 
 from __future__ import annotations
 
+from collections.abc import Sequence  # noqa: F401  (kept for downstream type hints)
 from dataclasses import dataclass
-from typing import Sequence  # noqa: F401  (kept for downstream type hints)
 
 import numpy as np
 import pandas as pd
@@ -16,8 +16,8 @@ import scipy.stats
 import statsmodels.api as sm
 from statsmodels.regression.rolling import RollingOLS
 
-from factorlab._typing import ReturnsLike, FactorsLike
-from factorlab._validation import ensure_series, ensure_dataframe, align_inner
+from factorlab._typing import FactorsLike, ReturnsLike
+from factorlab._validation import align_inner, ensure_dataframe, ensure_series
 
 
 @dataclass(frozen=True)
@@ -168,21 +168,11 @@ def rolling_regression(
     X_const = sm.add_constant(X, has_constant="add")
     rres = RollingOLS(y, X_const, window=window, min_nobs=min_nobs).fit()
 
-    params = pd.DataFrame(
-        np.asarray(rres.params), index=X_const.index, columns=X_const.columns
-    )
-    bse = pd.DataFrame(
-        np.asarray(rres.bse), index=X_const.index, columns=X_const.columns
-    )
-    tvalues = pd.DataFrame(
-        np.asarray(rres.tvalues), index=X_const.index, columns=X_const.columns
-    )
-    pvalues = pd.DataFrame(
-        np.asarray(rres.pvalues), index=X_const.index, columns=X_const.columns
-    )
-    r_squared = pd.Series(
-        np.asarray(rres.rsquared), index=X_const.index, name="r_squared"
-    )
+    params = pd.DataFrame(np.asarray(rres.params), index=X_const.index, columns=X_const.columns)
+    bse = pd.DataFrame(np.asarray(rres.bse), index=X_const.index, columns=X_const.columns)
+    tvalues = pd.DataFrame(np.asarray(rres.tvalues), index=X_const.index, columns=X_const.columns)
+    pvalues = pd.DataFrame(np.asarray(rres.pvalues), index=X_const.index, columns=X_const.columns)
+    r_squared = pd.Series(np.asarray(rres.rsquared), index=X_const.index, name="r_squared")
 
     full_sample_betas = sm.OLS(y, X_const, missing="drop").fit().params
 
@@ -229,9 +219,7 @@ def rolling_alpha(
     Example:
         >>> alpha = rolling_alpha(excess_ret, ff3, window=36)
     """
-    result = rolling_regression(
-        returns, factors, window=window, min_nobs=min_nobs
-    )
+    result = rolling_regression(returns, factors, window=window, min_nobs=min_nobs)
     return result.annualized_alpha(periods_per_year=periods_per_year)
 
 
@@ -268,10 +256,7 @@ def rolling_beta(
     """
     X = ensure_dataframe(factors)
     if factor_name not in X.columns:
-        raise KeyError(
-            f"factor_name {factor_name!r} not in factors columns: "
-            f"{list(X.columns)!r}"
-        )
+        raise KeyError(f"factor_name {factor_name!r} not in factors columns: {list(X.columns)!r}")
     result = rolling_regression(returns, X, window=window, min_nobs=min_nobs)
     return result.params[factor_name].rename(factor_name)
 

@@ -5,8 +5,8 @@ All returns are normalized to **decimal** internally; Ken French CSVs ship in pe
 from __future__ import annotations
 
 import warnings
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 import numpy as np
 import pandas as pd
@@ -14,17 +14,15 @@ import pandas as pd
 from factorlab._constants import FF_DATASETS, MODEL_PRESETS
 
 __all__ = [
+    "build_factor_set",
+    "compute_excess_returns",
     "load_ff_factors",
     "load_momentum_factor",
     "load_returns",
-    "compute_excess_returns",
-    "build_factor_set",
     "resample_to_monthly",
 ]
 
-_DATA_EXTRA_HINT = (
-    "Install with `pip install factorlab[data]` to enable price fetching."
-)
+_DATA_EXTRA_HINT = "Install with `pip install factorlab[data]` to enable price fetching."
 _CACHE_STALE_DAYS = 30
 
 
@@ -91,8 +89,7 @@ def load_ff_factors(
     """
     if dataset not in FF_DATASETS:
         raise ValueError(
-            f"Unknown Ken French dataset {dataset!r}. "
-            f"Supported codes: {sorted(FF_DATASETS)}"
+            f"Unknown Ken French dataset {dataset!r}. Supported codes: {sorted(FF_DATASETS)}"
         )
 
     cache_root = _default_cache_dir(cache_dir) / "famafrench"
@@ -105,7 +102,7 @@ def load_ff_factors(
             cached = _normalize_ff_index(cached)
             if _cache_is_fresh(cached):
                 return cached.loc[start:end]
-        except Exception as exc:  # noqa: BLE001 — cache is best-effort
+        except Exception as exc:
             warnings.warn(
                 f"Failed to read cache at {cache_path}: {exc!r}. Refetching.",
                 stacklevel=2,
@@ -118,21 +115,20 @@ def load_ff_factors(
 
     raw = pdr_data.DataReader(dataset, "famafrench", start=start, end=end)
     if not isinstance(raw, dict) or 0 not in raw:
-        raise RuntimeError(
-            f"Unexpected response shape for {dataset!r} from Ken French library."
-        )
+        raise RuntimeError(f"Unexpected response shape for {dataset!r} from Ken French library.")
     df = raw[0].copy()
     # Drop the annual table (``raw[1]`` for most datasets) by only taking df[0].
     df = _normalize_ff_index(df)
     # Ken French ships percentage units; convert to decimal at ingest.
-    df = df.astype(float) / 100.0
+    # FIRST strip the missing-data sentinels (-99.99, -999.0 in percent units);
+    # otherwise division by 100 turns them into legitimate-looking -99.99% / -9.99 losses
+    # and silently corrupts every regression that uses the early-history rows.
+    df = df.astype(float).replace([-99.99, -999.0, -99.0], np.nan) / 100.0
 
     try:
         df.to_parquet(cache_path)
-    except Exception as exc:  # noqa: BLE001
-        warnings.warn(
-            f"Failed to write cache at {cache_path}: {exc!r}.", stacklevel=2
-        )
+    except Exception as exc:
+        warnings.warn(f"Failed to write cache at {cache_path}: {exc!r}.", stacklevel=2)
 
     return df.loc[start:end]
 
@@ -164,17 +160,9 @@ def load_momentum_factor(
         'Mom'
     """
     if frequency not in {"monthly", "daily"}:
-        raise ValueError(
-            f"frequency must be 'monthly' or 'daily', got {frequency!r}."
-        )
-    dataset = (
-        "F-F_Momentum_Factor_daily"
-        if frequency == "daily"
-        else "F-F_Momentum_Factor"
-    )
-    df = load_ff_factors(
-        dataset, start=start, end=end, frequency=frequency, cache_dir=cache_dir
-    )
+        raise ValueError(f"frequency must be 'monthly' or 'daily', got {frequency!r}.")
+    dataset = "F-F_Momentum_Factor_daily" if frequency == "daily" else "F-F_Momentum_Factor"
+    df = load_ff_factors(dataset, start=start, end=end, frequency=frequency, cache_dir=cache_dir)
     # Ken French names the column with leading whitespace ("Mom   "); normalize.
     df = df.rename(columns={col: col.strip() for col in df.columns})
     if "Mom" not in df.columns:
@@ -192,7 +180,7 @@ def _read_price_cache(path: Path) -> pd.DataFrame | None:
         return None
     try:
         return pd.read_parquet(path)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         warnings.warn(f"Failed to read cache {path}: {exc!r}.", stacklevel=2)
         return None
 
@@ -269,16 +257,14 @@ def _fetch_single_price(
 ) -> pd.Series:
     """Dispatch a single-ticker price fetch with Stooq fallback."""
     if source not in {"yfinance", "stooq"}:
-        raise ValueError(
-            f"source must be 'yfinance' or 'stooq', got {source!r}."
-        )
+        raise ValueError(f"source must be 'yfinance' or 'stooq', got {source!r}.")
     if source == "stooq":
         return _fetch_stooq(ticker, start, end)
 
     # Primary: yfinance. Fall back to Stooq on rate-limit or empty response.
     try:
         series = _fetch_yfinance(ticker, start, end, auto_adjust)
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         name = exc.__class__.__name__
         if name == "YFRateLimitError" or "RateLimit" in name:
             warnings.warn(
@@ -365,10 +351,8 @@ def load_returns(
             fetch_start = (last + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
 
         try:
-            fetched = _fetch_single_price(
-                ticker, fetch_start, end, source, auto_adjust
-            )
-        except Exception as exc:  # noqa: BLE001
+            fetched = _fetch_single_price(ticker, fetch_start, end, source, auto_adjust)
+        except Exception as exc:
             if cached_series is not None:
                 warnings.warn(
                     f"Live fetch failed for {ticker!r} ({exc!r}); using cache only.",
@@ -390,7 +374,7 @@ def load_returns(
         if not combined.empty:
             try:
                 combined.to_frame().to_parquet(cache_path)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 warnings.warn(
                     f"Failed to write price cache {cache_path}: {exc!r}.",
                     stacklevel=2,
@@ -438,9 +422,7 @@ def compute_excess_returns(
 
     common = returns.index.intersection(rf.index)
     if len(common) == 0:
-        raise ValueError(
-            "No overlap between `returns` index and `rf` index after alignment."
-        )
+        raise ValueError("No overlap between `returns` index and `rf` index after alignment.")
 
     rf_aligned = rf.reindex(common)
     ret_aligned = returns.loc[common]
@@ -481,14 +463,9 @@ def build_factor_set(
         ['Mkt-RF', 'SMB', 'HML', 'RMW', 'CMA', 'Mom', 'RF']
     """
     if model not in MODEL_PRESETS:
-        raise ValueError(
-            f"Unknown model preset {model!r}. "
-            f"Choose from {sorted(MODEL_PRESETS)}."
-        )
+        raise ValueError(f"Unknown model preset {model!r}. Choose from {sorted(MODEL_PRESETS)}.")
     if frequency not in {"monthly", "daily"}:
-        raise ValueError(
-            f"frequency must be 'monthly' or 'daily', got {frequency!r}."
-        )
+        raise ValueError(f"frequency must be 'monthly' or 'daily', got {frequency!r}.")
 
     # ``MODEL_PRESETS`` carries the *factor* columns only. ``build_factor_set``
     # additionally returns the raw risk-free series for CAPM / FF5 / FF6 so the
@@ -498,9 +475,7 @@ def build_factor_set(
     if model in _RF_MODELS and "RF" not in target_columns:
         target_columns.append("RF")
     needs_momentum = "Mom" in target_columns
-    needs_five = any(
-        col in target_columns for col in ("RMW", "CMA")
-    )
+    needs_five = any(col in target_columns for col in ("RMW", "CMA"))
 
     if needs_five:
         base_ds = (
@@ -582,8 +557,6 @@ def resample_to_monthly(
         >>> monthly = resample_to_monthly(daily_returns)  # doctest: +SKIP
     """
     if not isinstance(returns.index, pd.DatetimeIndex):
-        raise TypeError(
-            "`returns` must have a DatetimeIndex to resample to month-end."
-        )
+        raise TypeError("`returns` must have a DatetimeIndex to resample to month-end.")
     growth = (1.0 + returns).resample("ME").prod()
     return growth - 1.0

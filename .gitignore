@@ -26,3 +26,4 @@ CLAUDE.md
 .claude-mem/
 .serena/
 *.stackdump
+coverage.json

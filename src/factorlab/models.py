@@ -5,39 +5,36 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Literal
 
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
 from factorlab._constants import (
-    PERIODS_PER_YEAR_MONTHLY,
-    MODEL_PRESETS,
+    CARHART4_FACTORS,
     FF3_FACTORS,
     FF5_FACTORS,
-    CARHART4_FACTORS,
     FF6_FACTORS,
+    PERIODS_PER_YEAR_MONTHLY,
 )
-from factorlab._typing import ReturnsLike, FactorsLike
+from factorlab._typing import FactorsLike, ReturnsLike
 from factorlab._validation import (
-    ensure_series,
-    ensure_dataframe,
     align_inner,
-    validate_min_obs,
+    ensure_dataframe,
+    ensure_series,
     validate_cov_type,
+    validate_min_obs,
 )
-
 
 __all__ = [
     "RegressionResult",
-    "run_regression",
     "capm",
+    "carhart4",
+    "compare_models",
     "ff3",
     "ff5",
-    "carhart4",
     "ff6",
-    "compare_models",
+    "run_regression",
 ]
 
 
@@ -390,9 +387,7 @@ def run_regression(
 # ---------------------------------------------------------------------------
 
 
-def capm(
-    returns: ReturnsLike, factors: FactorsLike, **kwargs
-) -> RegressionResult:
+def capm(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
     """Run a CAPM regression: r_i = alpha + beta * (Mkt-RF) + e.
 
     Args
@@ -425,9 +420,7 @@ def capm(
     return run_regression(returns, subset, model_name="CAPM", **kwargs)
 
 
-def ff3(
-    returns: ReturnsLike, factors: FactorsLike, **kwargs
-) -> RegressionResult:
+def ff3(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
     """Run the Fama-French 3-factor regression (Mkt-RF, SMB, HML).
 
     Args
@@ -462,9 +455,7 @@ def ff3(
     return run_regression(returns, subset, model_name="FF3", **kwargs)
 
 
-def ff5(
-    returns: ReturnsLike, factors: FactorsLike, **kwargs
-) -> RegressionResult:
+def ff5(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
     """Run the Fama-French 5-factor regression (Mkt-RF, SMB, HML, RMW, CMA).
 
     Args
@@ -496,9 +487,7 @@ def ff5(
     return run_regression(returns, subset, model_name="FF5", **kwargs)
 
 
-def carhart4(
-    returns: ReturnsLike, factors: FactorsLike, **kwargs
-) -> RegressionResult:
+def carhart4(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
     """Run the Carhart 4-factor regression (FF3 + Momentum).
 
     Args
@@ -522,7 +511,7 @@ def carhart4(
 
     Example
     -------
-    >>> carhart4(returns, factors).betas["MOM"]
+    >>> carhart4(returns, factors).betas["Mom"]
     0.42
     """
     kwargs.pop("model_name", None)
@@ -530,9 +519,7 @@ def carhart4(
     return run_regression(returns, subset, model_name="Carhart4", **kwargs)
 
 
-def ff6(
-    returns: ReturnsLike, factors: FactorsLike, **kwargs
-) -> RegressionResult:
+def ff6(returns: ReturnsLike, factors: FactorsLike, **kwargs) -> RegressionResult:
     """Run the Fama-French 6-factor regression (FF5 + Momentum).
 
     Args

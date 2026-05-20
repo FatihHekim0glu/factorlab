@@ -4,21 +4,18 @@ linearmodels dependency."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import warnings
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 from scipy import stats as scipy_stats
 
-from factorlab._validation import align_inner
-
-
 __all__ = [
     "GRSResult",
-    "grs_test",
     "alpha_vector",
+    "grs_test",
     "max_sharpe_squared",
 ]
 
@@ -199,9 +196,7 @@ def grs_test(
     # here y is a DataFrame, so we join directly).
     combined = pd.concat([assets, factors], axis=1, join="inner").dropna()
     if combined.empty:
-        raise ValueError(
-            "Inner-aligned sample is empty after dropping NaN rows."
-        )
+        raise ValueError("Inner-aligned sample is empty after dropping NaN rows.")
     assets = combined.iloc[:, : assets.shape[1]]
     factors = combined.iloc[:, assets.shape[1] :]
 
@@ -215,13 +210,11 @@ def grs_test(
         )
     if N >= T - K:
         raise ValueError(
-            f"Need T - K > N for the F-distribution to be defined "
-            f"(got T={T}, N={N}, K={K})."
+            f"Need T - K > N for the F-distribution to be defined (got T={T}, N={N}, K={K})."
         )
     if N > T // 3:
         warnings.warn(
-            f"N={N} > T/3={T // 3}; GRS power is limited and "
-            f"Sigma_hat may be near-singular.",
+            f"N={N} > T/3={T // 3}; GRS power is limited and Sigma_hat may be near-singular.",
             stacklevel=2,
         )
 
@@ -265,22 +258,14 @@ def grs_test(
             stacklevel=2,
         )
 
-    grs = (
-        ((T - N - K) / N)
-        * (1.0 / (1.0 + sr_sq))
-        * float(alpha_vec @ Sigma_inv @ alpha_vec)
-    )
+    grs = ((T - N - K) / N) * (1.0 / (1.0 + sr_sq)) * float(alpha_vec @ Sigma_inv @ alpha_vec)
     df_num = N
     df_den = T - N - K
     pvalue = float(scipy_stats.f.sf(grs, df_num, df_den))
 
     alphas_series = pd.Series(alpha_vec, index=list(asset_names), name="alpha")
-    tstats_series = pd.Series(
-        alpha_tstats, index=list(asset_names), name="t-stat"
-    )
-    pvalues_series = pd.Series(
-        alpha_pvalues, index=list(asset_names), name="p-value"
-    )
+    tstats_series = pd.Series(alpha_tstats, index=list(asset_names), name="t-stat")
+    pvalues_series = pd.Series(alpha_pvalues, index=list(asset_names), name="p-value")
 
     return GRSResult(
         statistic=float(grs),
@@ -342,9 +327,7 @@ def alpha_vector(
     factors = factor_excess.copy()
     combined = pd.concat([assets, factors], axis=1, join="inner").dropna()
     if combined.empty:
-        raise ValueError(
-            "Inner-aligned sample is empty after dropping NaN rows."
-        )
+        raise ValueError("Inner-aligned sample is empty after dropping NaN rows.")
     assets = combined.iloc[:, : assets.shape[1]]
     factors = combined.iloc[:, assets.shape[1] :]
 

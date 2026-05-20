@@ -104,9 +104,7 @@ def test_compare_models_table_shape(
     res_d = factorlab.run_regression(
         synthetic_asset_returns, synthetic_factors_3, model_name="FF3b"
     )
-    table = factorlab.compare_models(
-        {"CAPM": res_a, "2F": res_b, "FF3": res_c, "FF3b": res_d}
-    )
+    table = factorlab.compare_models({"CAPM": res_a, "2F": res_b, "FF3": res_c, "FF3b": res_d})
     assert isinstance(table, pd.DataFrame)
     # compare_models returns alpha rows + SE rows + factor rows + diagnostic rows;
     # one column per model. Shape is wide and tall, not the previously asserted 4x3.

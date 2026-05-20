@@ -6,7 +6,7 @@ project follows so that pull requests are reviewed and merged quickly.
 ## Local setup
 
 ```bash
-git clone https://github.com/fatihhekimoglu/factorlab.git
+git clone https://github.com/FatihHekim0glu/factorlab.git
 cd factorlab
 uv sync --all-extras
 ```

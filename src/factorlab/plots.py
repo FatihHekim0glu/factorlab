@@ -18,24 +18,24 @@ if TYPE_CHECKING:
 
 
 __all__ = [
-    "COLOR_POSITIVE",
-    "COLOR_NEGATIVE",
-    "COLOR_TOTAL",
     "COLOR_ASSET",
+    "COLOR_NEGATIVE",
+    "COLOR_POSITIVE",
     "COLOR_REFERENCE",
+    "COLOR_TOTAL",
     "apply_okabe_ito_defaults",
-    "plot_waterfall",
-    "plot_rolling_exposures",
-    "plot_factor_heatmap",
     "plot_alpha_bars",
+    "plot_factor_heatmap",
     "plot_residual_diagnostics",
+    "plot_rolling_exposures",
+    "plot_waterfall",
 ]
 
 
-COLOR_POSITIVE: str = "#009E73"   # bluish-green
-COLOR_NEGATIVE: str = "#D55E00"   # vermilion
-COLOR_TOTAL: str = "#56B4E9"      # sky-blue
-COLOR_ASSET: str = "#0072B2"      # blue
+COLOR_POSITIVE: str = "#009E73"  # bluish-green
+COLOR_NEGATIVE: str = "#D55E00"  # vermilion
+COLOR_TOTAL: str = "#56B4E9"  # sky-blue
+COLOR_ASSET: str = "#0072B2"  # blue
 COLOR_REFERENCE: str = "#E69F00"  # orange
 
 _BAND_FILL: str = "rgba(0,114,178,0.15)"
@@ -78,7 +78,7 @@ def apply_okabe_ito_defaults() -> None:
 
 
 def plot_waterfall(
-    attribution_result: "AttributionResult",
+    attribution_result: AttributionResult,
     title: str | None = None,
 ) -> go.Figure:
     """Build a Plotly waterfall chart from an :class:`AttributionResult`.
@@ -145,7 +145,7 @@ def plot_waterfall(
 
 
 def plot_rolling_exposures(
-    rolling_result: "RollingResult",
+    rolling_result: RollingResult,
     factors: list[str] | None = None,
     title: str | None = None,
 ) -> go.Figure:
@@ -360,7 +360,9 @@ def plot_alpha_bars(
         stars = ""
         if pvalues is not None:
             try:
-                stars = _significance_stars(pvalues.iloc[i] if hasattr(pvalues, "iloc") else pvalues[i])
+                stars = _significance_stars(
+                    pvalues.iloc[i] if hasattr(pvalues, "iloc") else pvalues[i]
+                )
             except (KeyError, IndexError):
                 stars = ""
         texts.append(f"{v:+.2%}{stars}")
@@ -388,7 +390,7 @@ def plot_alpha_bars(
 
 
 def plot_residual_diagnostics(
-    result: "RegressionResult",
+    result: RegressionResult,
     title: str | None = None,
 ) -> go.Figure:
     """Four-panel residual diagnostics figure.
@@ -413,7 +415,7 @@ def plot_residual_diagnostics(
     import scipy.stats as _stats
 
     residuals = pd.Series(result.residuals).dropna().astype(float)
-    n = int(len(residuals))
+    n = len(residuals)
 
     fig = make_subplots(
         rows=2,
@@ -471,9 +473,7 @@ def plot_residual_diagnostics(
             lo = mean - 4.0 * std
             hi = mean + 4.0 * std
             grid = np.linspace(lo, hi, 200)
-            pdf = (1.0 / (std * np.sqrt(2.0 * np.pi))) * np.exp(
-                -0.5 * ((grid - mean) / std) ** 2
-            )
+            pdf = (1.0 / (std * np.sqrt(2.0 * np.pi))) * np.exp(-0.5 * ((grid - mean) / std) ** 2)
             fig.add_trace(
                 go.Scatter(
                     x=grid,

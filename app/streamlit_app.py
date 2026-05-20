@@ -3,39 +3,34 @@
 from __future__ import annotations
 
 from datetime import date
-import hashlib
 
 import numpy as np
 import pandas as pd
-import plotly.express as px
-import plotly.graph_objects as go
 import streamlit as st
 
 from factorlab import __version__
+from factorlab.attribution import attribution
 from factorlab.data import build_factor_set, load_returns
+from factorlab.diagnostics import diagnose
+from factorlab.grs import grs_test
+from factorlab.interpret import interpret, interpret_attribution
 from factorlab.models import (
-    run_regression,
+    capm,
+    carhart4,
     ff3,
     ff5,
     ff6,
-    capm,
-    carhart4,
-    compare_models,
+    run_regression,
 )
-from factorlab.diagnostics import diagnose
-from factorlab.rolling import rolling_regression
-from factorlab.attribution import attribution
-from factorlab.grs import grs_test
-from factorlab.interpret import interpret, interpret_attribution
 from factorlab.plots import (
     apply_okabe_ito_defaults,
-    plot_waterfall,
-    plot_rolling_exposures,
-    plot_factor_heatmap,
     plot_alpha_bars,
+    plot_factor_heatmap,
     plot_residual_diagnostics,
+    plot_rolling_exposures,
+    plot_waterfall,
 )
-
+from factorlab.rolling import rolling_regression
 
 # ---------------------------------------------------------------------------
 # Page configuration and palette
@@ -120,7 +115,9 @@ def _cached_prices_many(
 # ---------------------------------------------------------------------------
 
 
-def _resample_returns(returns: pd.Series | pd.DataFrame, frequency: str) -> pd.Series | pd.DataFrame:
+def _resample_returns(
+    returns: pd.Series | pd.DataFrame, frequency: str
+) -> pd.Series | pd.DataFrame:
     """Resample daily returns to the dashboard's chosen frequency."""
     if frequency == "monthly":
         return (1.0 + returns).resample("ME").prod() - 1.0
@@ -263,7 +260,7 @@ with tab_single:
         try:
             factors = _cached_factors(model, frequency, start, end)
             prices = _cached_prices(ticker, start, end)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             st.error(f"Data fetch failed: {exc}")
         else:
             if prices.empty or ticker not in prices.columns:
@@ -293,10 +290,14 @@ with tab_single:
                     )
 
                     # Hero metrics.
-                    ann_ret = float((1.0 + asset_returns.loc[common]).prod()) ** (
-                        ppy / max(len(common), 1)
-                    ) - 1.0
-                    alpha_text = f"{result.alpha_annualized:+.2%}{_significance_stars(result.alpha_pvalue)}"
+                    ann_ret = (
+                        float((1.0 + asset_returns.loc[common]).prod())
+                        ** (ppy / max(len(common), 1))
+                        - 1.0
+                    )
+                    alpha_text = (
+                        f"{result.alpha_annualized:+.2%}{_significance_stars(result.alpha_pvalue)}"
+                    )
 
                     c1, c2, c3, c4, c5 = st.columns(5)
                     c1.metric("Annualized return", f"{ann_ret:+.2%}")
@@ -341,7 +342,7 @@ with tab_single:
                             report = diagnose(result)
                             text = report.report() if hasattr(report, "report") else str(report)
                             st.code(text)
-                        except Exception as exc:  # noqa: BLE001
+                        except Exception as exc:
                             st.warning(f"Diagnostics unavailable: {exc}")
 
                         st.plotly_chart(
@@ -362,16 +363,14 @@ with tab_multi:
     run_multi = st.button("Run analysis", key="multi_run")
 
     if run_multi:
-        tickers = tuple(
-            t.strip().upper() for t in tickers_text.splitlines() if t.strip()
-        )
+        tickers = tuple(t.strip().upper() for t in tickers_text.splitlines() if t.strip())
         if not tickers:
             st.error("Please enter at least one ticker.")
         else:
             try:
                 factors = _cached_factors(model, frequency, start, end)
                 prices = _cached_prices_many(tickers, start, end)
-            except Exception as exc:  # noqa: BLE001
+            except Exception as exc:
                 st.error(f"Data fetch failed: {exc}")
             else:
                 rf_series = factors["RF"] if "RF" in factors.columns else None
@@ -402,7 +401,7 @@ with tab_multi:
                             periods_per_year=ppy,
                             model_name=model,
                         )
-                    except Exception as exc:  # noqa: BLE001
+                    except Exception as exc:
                         st.warning(f"Skipping {ticker}: {exc}")
                         continue
                     results[ticker] = res
@@ -445,9 +444,7 @@ with tab_multi:
                     # GRS joint test on the basket.
                     if len(excess_by_ticker) >= 2:
                         try:
-                            asset_panel = pd.concat(
-                                excess_by_ticker.values(), axis=1
-                            )
+                            asset_panel = pd.concat(excess_by_ticker.values(), axis=1)
                             asset_panel.columns = list(excess_by_ticker.keys())
                             grs = grs_test(
                                 asset_panel.dropna(how="all"),
@@ -474,7 +471,7 @@ with tab_multi:
 
                             with st.expander("GRS summary"):
                                 st.code(grs.summary())
-                        except Exception as exc:  # noqa: BLE001
+                        except Exception as exc:
                             st.warning(f"GRS test unavailable: {exc}")
 
 
@@ -489,7 +486,7 @@ with tab_attr:
         try:
             factors = _cached_factors(model, frequency, start, end)
             prices = _cached_prices(attr_ticker, start, end)
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:
             st.error(f"Data fetch failed: {exc}")
         else:
             if prices.empty or attr_ticker not in prices.columns:
