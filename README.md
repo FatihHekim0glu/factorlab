@@ -1,6 +1,6 @@
 # factorlab
 
-> **Now live as an interactive web tool at https://fatihhekimoglu-platform.vercel.app/tools/factorlab** — part of the fatihhekimoglu.com quantitative-tools platform. The Streamlit app here remains usable for local development; the hosted version uses the same compute library wrapped in a FastAPI backend.
+> **Now live as an interactive web tool at https://fatihhekimoglu-platform.vercel.app/tools/factorlab**, part of the fatihhekimoglu.com quantitative-tools platform. The Streamlit app here remains usable for local development; the hosted version uses the same compute library wrapped in a FastAPI backend.
 
 Factor regression and asset-pricing diagnostics for Python. CAPM, Fama-French 3/5/6, Carhart 4, GRS, rolling exposures, return attribution, and plain-English interpretation.
 
