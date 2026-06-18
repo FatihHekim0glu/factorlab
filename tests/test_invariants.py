@@ -69,7 +69,7 @@ def test_property_r_squared_in_unit_interval(
     case: tuple[pd.Series, pd.DataFrame],
 ) -> None:
     returns, factors = case
-    # R² is undefined when the asset itself has zero variance — drop those draws.
+    # R² is undefined when the asset itself has zero variance - drop those draws.
     assume(float(returns.var(ddof=1)) > 1e-12)
     result = factorlab.run_regression(returns, factors)
     r2 = float(result.r_squared)

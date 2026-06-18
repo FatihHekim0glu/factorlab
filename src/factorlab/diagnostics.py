@@ -185,7 +185,7 @@ class DiagnosticReport:
             # Report the observed Cook's D; the threshold (4/N) is
             # described qualitatively because we do not always have N here.
             # Removed the previous spurious `n_obs = ...` expression that
-            # invented N from 4/D — surfaced by the correctness audit.
+            # invented N from 4/D - surfaced by the correctness audit.
             lines.append(
                 f"Most influential month: {date_str} "
                 f"(Cook's D = {top['cooks_d']:.2f}; threshold 4/N). "

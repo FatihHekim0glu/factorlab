@@ -163,7 +163,7 @@ def interpret(
             f"(beta={mkt_beta:.2f}, t={mkt_t:.1f})."
         )
 
-    # Size tilt (SMB) — only assert a direction when the loading is
+    # Size tilt (SMB) - only assert a direction when the loading is
     # statistically distinguishable from zero (p < 0.10). Otherwise we
     # would claim a tilt the data cannot support.
     if "SMB" in factor_names:
@@ -180,7 +180,7 @@ def interpret(
                 f"(SMB={smb_beta:+.2f}, p={smb_pval:.2f})."
             )
 
-    # Value tilt (HML) — same significance gate.
+    # Value tilt (HML) - same significance gate.
     if "HML" in factor_names:
         hml_beta = float(result.betas["HML"])
         hml_pval = float(result.betas_pvalue["HML"])

@@ -20,7 +20,7 @@ def ensure_series(x: Any, name: str = "returns") -> pd.Series:
     """Coerce ``x`` to a :class:`pandas.Series` and validate its contents.
 
     NaN values are PRESERVED (not rejected) so callers can pass the output of
-    ``prices.pct_change()`` directly — ``align_inner`` drops NaN rows on the
+    ``prices.pct_change()`` directly - ``align_inner`` drops NaN rows on the
     intersection later. ``inf`` values are rejected because they cannot be
     safely aligned away.
 

@@ -126,7 +126,7 @@ def test_regression_table_factor_coefficient_matches_result(
 
 
 # ---------------------------------------------------------------------------
-# Significance star buckets — exercises _stars via regression_table
+# Significance star buckets - exercises _stars via regression_table
 # ---------------------------------------------------------------------------
 
 

@@ -462,7 +462,7 @@ def test_load_returns_uses_cache_when_recent(
     )
 
     def boom(*a, **kw):  # pragma: no cover
-        raise AssertionError("Should not fetch — cache covers through yesterday.")
+        raise AssertionError("Should not fetch - cache covers through yesterday.")
 
     _install_fake_yfinance(monkeypatch, boom)
     _install_fake_curl_cffi(monkeypatch)

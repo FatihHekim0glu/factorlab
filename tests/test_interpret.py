@@ -94,7 +94,7 @@ def test_interpret_mentions_alpha(
 ) -> None:
     result = factorlab.run_regression(synthetic_asset_returns, synthetic_factors_3)
     out = factorlab.interpret(result, ticker="ASSET").lower()
-    assert "alpha" in out or "α" in out  # noqa: RUF001 — alpha symbol is stats convention
+    assert "alpha" in out or "α" in out  # noqa: RUF001 - alpha symbol is stats convention
 
 
 def test_interpret_mentions_significance(
