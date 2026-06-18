@@ -41,7 +41,7 @@ from factorlab.rolling import rolling_regression
 # ---------------------------------------------------------------------------
 
 st.set_page_config(
-    page_title="factorlab — Factor regression dashboard",
+    page_title="factorlab - Factor regression dashboard",
     layout="wide",
 )
 apply_okabe_ito_defaults()
@@ -532,7 +532,7 @@ with tab_attr:
                     st.plotly_chart(
                         plot_waterfall(
                             attr_result,
-                            title=f"Return attribution — {attr_ticker} ({model})",
+                            title=f"Return attribution - {attr_ticker} ({model})",
                         ),
                         use_container_width=True,
                     )

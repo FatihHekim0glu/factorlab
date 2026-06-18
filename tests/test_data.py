@@ -262,6 +262,7 @@ def test_load_ff_factors_missing_extra_raises(
 ) -> None:
     """If both the direct CSV loader and ``pandas_datareader`` fail, an
     ImportError with the ``[data]`` install hint is raised."""
+
     # Block the direct-CSV primary path (network) and the fallback import.
     def _csv_fails(_dataset: str):
         raise RuntimeError("direct CSV disabled in unit tests")
@@ -461,7 +462,7 @@ def test_load_returns_uses_cache_when_recent(
     )
 
     def boom(*a, **kw):  # pragma: no cover
-        raise AssertionError("Should not fetch — cache covers through yesterday.")
+        raise AssertionError("Should not fetch - cache covers through yesterday.")
 
     _install_fake_yfinance(monkeypatch, boom)
     _install_fake_curl_cffi(monkeypatch)

@@ -2,7 +2,7 @@
 
 Factor returns come from Ken French's data library via
 ``pandas_datareader``; asset prices come from yfinance (with a Stooq
-fallback). All returns are normalised to **decimal** internally — Ken
+fallback). All returns are normalised to **decimal** internally - Ken
 French CSVs ship in percent and are converted at ingest.
 """
 
@@ -70,7 +70,7 @@ def load_ff_factors(
 
     Returns values in **decimal** (Ken French ships percent; the loader divides
     by 100 at ingest). The annual summary table that ``pandas_datareader``
-    bundles in its return dict is dropped — only ``df[0]`` is returned.
+    bundles in its return dict is dropped - only ``df[0]`` is returned.
 
     Args:
         dataset: Ken French dataset code (must be in the supported whitelist).
@@ -300,7 +300,7 @@ def _fetch_yfinance(
     # yfinance returns multiindex columns when downloading a single ticker
     # in newer releases; collapse to the close series.
     if isinstance(df.columns, pd.MultiIndex):
-        # Prefer "Close" — auto_adjust=True already folds dividends/splits in.
+        # Prefer "Close" - auto_adjust=True already folds dividends/splits in.
         if "Close" in df.columns.get_level_values(0):
             close = df["Close"]
             if isinstance(close, pd.DataFrame):
